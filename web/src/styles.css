@@ -368,6 +368,10 @@ code {
   width: var(--across);
   aspect-ratio: var(--ratio, 1.3333);
   border-radius: 22px;
+  transition: scale 560ms var(--ease);
+}
+/* Only once there is a file. Firefox works out cqw twice as the page opens, and the frame would slide from one width to the other. */
+[data-file] .frame {
   transition:
     width 560ms var(--ease),
     aspect-ratio 560ms var(--ease),
