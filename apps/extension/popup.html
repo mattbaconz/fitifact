@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fitifact</title>
+    <link rel="stylesheet" href="../../web/public/brand/tokens.css" />
+    <link rel="stylesheet" href="../../web/public/brand/components.css" />
+    <link rel="stylesheet" href="./src/extension.css" />
+    <script type="module" src="./src/popup.ts"></script>
+  </head>
+  <body>
+    <main class="sheet popup" id="sheet">
+      <canvas class="aura" id="aura" aria-hidden="true"></canvas>
+      <header class="bar">
+        <button class="switch" type="button" role="switch" id="power" aria-label="Check photos on this page" hidden></button>
+      </header>
+      <div class="hero">
+        <div class="photo" id="photo">
+          <div class="tile" aria-hidden="true"><img src="../../web/public/ft-mark.svg" alt="" /></div>
+        </div>
+      </div>
+      <section class="status" aria-live="polite">
+        <h1 id="title">Fitifact</h1>
+        <p class="detail" id="detail"></p>
+      </section>
+      <ul class="boxes" id="boxes" aria-label="Upload boxes on this page" hidden></ul>
+      <section class="videos">
+        <button class="quiet" type="button" id="open">Fit a video</button>
+        <label class="row">
+          <span>Your Discord plan</span>
+          <select class="ft-field" id="plan"></select>
+        </label>
+      </section>
+      <footer class="ground">
+        <p>Videos for Discord, Gmail, and WhatsApp Web are always checked.</p>
+        <p>Runs on this device. Nothing is uploaded.</p>
+      </footer>
+    </main>
+  </body>
+</html>
