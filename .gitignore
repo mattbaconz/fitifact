@@ -11,6 +11,13 @@ fixtures/media/.generate-*
 /web/src/wasm
 /web/playwright-report
 /web/test-results
+/packages/fitifact/node_modules
+/packages/fitifact/dist
+/packages/fitifact/playwright-report
+/packages/fitifact/test-results
+/packages/fitifact/test/bundlers/node_modules
+/packages/fitifact/test/bundlers/out
+/packages/fitifact/test/bundlers/next/.next
 /apps/desktop/node_modules
 /apps/desktop/src-tauri/target
 /apps/desktop/src-tauri/gen
@@ -21,3 +28,7 @@ fixtures/media/.generate-*
 /apps/docs/out
 /apps/docs/.source
 /apps/docs/content/docs/destinations
+/apps/extension/node_modules
+/apps/extension/dist
+/apps/extension/test-results
+/apps/extension/playwright-report

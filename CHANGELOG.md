@@ -14,30 +14,58 @@ All notable changes to Fitifact are documented here.
   browser can't do.
   The site also serves `robots.txt` and `sitemap.xml`, and a new issue form
   reports a file a destination rejected after Fitifact passed it.
+- `packages/fitifact` puts the photo engine in other sites' upload boxes. A
+  photo that a form would refuse is changed in the visitor's browser to fit the
+  form's own rules, checked against them, and explained, with a button that
+  brings the original back. It works on a plain file input
+  (`import "fitifact/auto"` and `data-fitifact`), as a replacement for
+  react-dropzone's `useDropzone`, and as one function, `fit(file, rules)`. A
+  demo page shows one form with and without it. It is not published to npm
+  (D-049).
+- A Chrome extension in `apps/extension/`, loaded unpacked, makes a photo fit
+  any site's upload box. Open it from the toolbar on that page, and it reads
+  what the page asks for: the box's list of file types, the words around it, and
+  what the page says when it turns a photo down. A photo that the box would
+  refuse waits, and a card shows the rule, the words it came from, and what
+  would change. You can correct the rule, choose the crop, or use the original.
+  The light around the photo has the photo's own colors, and turns mint once the
+  new file has passed its checks. It runs only on the page where you open it
+  (D-050).
+- On Discord, Gmail, and WhatsApp Web, the same extension fits a video over that
+  destination's limit (on Discord, the limit of the plan you declare) without
+  being opened first. Its popup sets your Discord plan and opens a tab that fits
+  a chosen video for download (D-047). In both modes only an output that passes
+  the same checks again reaches the page, a file that fits is never touched, and
+  the extension makes no network requests.
 - The homepage explains, below the drop area, how to check the three claims
   yourself (works offline once loaded, nothing is uploaded, every output is
   re-checked) and links the desktop app's downloads. The desktop app doesn't
   show these sections.
-- The homepage hero has slow contour lines drawn by one small WebGL2 shader.
-  It starts about a second after the page loads, compiles off the main thread
-  where the browser allows it, pauses when scrolled away or in a hidden tab,
-  shows one still frame with reduced motion, and leaves a plain background
-  without WebGL2. The desktop app doesn't run it.
+- A light stands around the photo in the web and desktop apps, the same one as in
+  the extension. It has the photo's own colors, opens up while a file is held
+  over the page, draws in while Fitifact works, and turns mint once the new file
+  has passed its checks. The words beside it say all of that too. It starts after
+  the page has loaded, stops after 30 seconds, off screen, and in a hidden tab,
+  and is one still picture with reduced motion.
 
 ### [changed]
 
-- Homepage polish: the headline, file-type line, and desktop note wrap in
-  balanced lines; the hero is shorter so the samples show sooner; the
-  contour lines fade in under the header; the drop area brightens its border
-  on hover; and the sample link no longer underlines its arrow.
-- The homepage copy is shorter, sample rows are one line each, the three
-  claims sit in one strip, and the desktop and CLI links share one short
-  section. Text eases in on load and rows lift into place as they scroll in
-  (transform and opacity only, off with reduced motion).
-
-- The homepage is quieter: no step rail or section labels, and the samples,
-  the claims, and the desktop and CLI links are plain rows instead of card
-  grids. The desktop app's start screen no longer links the CLI docs.
+- The web and desktop apps have a new look, with the photo first. One large frame
+  stays in place from the empty page to the result: it's the drop area, then the
+  photo, then the new file. Beside it stand one title, one main button, and what
+  would change. The step rail, the file card, and the drop area's own box are
+  gone.
+- Once a destination is set, the requirements fold to one line. In a result,
+  **Before** and **After** switch the large picture, and while a crop waits for
+  approval, you can drag the photo to move it.
+- The homepage is shorter and quieter: the samples are three pictures, the three
+  claims sit in one strip, and the desktop and CLI links share one short section.
+  The desktop app's start screen no longer links the CLI docs.
+- The page's first paint is the app's own first screen, so nothing moves when the
+  app starts.
+- Every button and link outside a sentence is at least 44 pixels tall to tap, and
+  the drop area has a visible edge in high-contrast mode.
+- The picture that stands beside a shared link shows the new look.
 - Fitifact's home is now `https://fitifact.com/`, a static Vercel deployment
   of the same `web/dist` build at base `/` with the docs at `/docs/` (D-046).
   Canonical, Open Graph, and README links point there.
@@ -53,9 +81,60 @@ All notable changes to Fitifact are documented here.
   encode that reaches one says so instead of failing with only an exit code.
 - Building from source needs Rust 1.88 or newer (was 1.85), the oldest that
   `image` 0.25.10 supports.
+- Photos of up to 25 megapixels open (was 24), so the 24-megapixel photos that
+  recent iPhones take fit: they have slightly more than 24 million pixels
+  (D-049).
+- A PNG or WebP without transparency becomes a JPEG when the destination takes
+  one and a lossless copy could go over its size limit. It was made smaller in
+  pixels before, which left screenshots unreadable (D-049).
+- Getting a photo under a size limit takes about a quarter of the time. A
+  12-megapixel photo aimed at 2 MB went from 3.0 to 0.75 seconds.
+- The rules of every named destination were checked against its official help
+  page again on 25 December 2026. The limits of Discord, Gmail, GitHub, Slack,
+  WhatsApp, and X are the same. Claude on Google Cloud has the Claude API's
+  10 MB limit now, so it uses `anthropic/vision`, and `anthropic/vision-cloud`
+  is for Amazon Bedrock only. `openai/transcription` also takes FLAC and OGG.
+  The MP4 rule for Discord videos is marked as Fitifact's own, because Discord
+  names MOV files too.
 
 ### [fixed]
 
+- A second file of another kind, such as a video after a photo, keeps its
+  destination and gets that destination's rules for it. If the destination
+  doesn't take that kind, the app asks again where the file needs to work. It was
+  refused before, because the first file's rules still applied.
+- A width or height limit resizes a photo instead of demanding a crop when the
+  other side comes out between two whole pixels, as it does for many photos:
+  3024x4032 at 1000 pixels wide is 1333.3 pixels tall.
+- "Must not be below 20 KB" and "must not be under 600x600" are read as
+  minimums. They were read as maximums.
+- "File is too big (4.2 MB). Max filesize: 2 MB" is read as a limit of 2 MB, not
+  4.2 MB, and "up to 600 x 600" as a limit, not an exact size. More of the ways
+  upload forms word their rules are understood, such as "Accepted file types:
+  JPG, PNG", "Files larger than 2 MB will be rejected", "10 MB per file", and
+  "between 600x600 and 1200x1200 pixels". "Your photo is larger than 2 MB" may
+  ask or complain, so it still sets nothing.
+- A video re-encoded only to get under a size limit now says "Re-encode so the
+  file fits the size limit" instead of "Re-encode the video so it plays there".
+- These get a result instead of a refusal: a small PNG for a destination with a
+  minimum size, a flat drawing that takes more room as a JPEG, an approved crop
+  that leaves out every transparent part, and a photo whose PNG copy is larger
+  than 32 MiB.
+- `fitifact check` said that a moving GIF fits the OpenAI API, which takes only
+  GIFs that don't move. Fitifact's rules can't tell the two apart, so
+  `openai/vision` doesn't list GIF anymore.
+- A still GIF, BMP, or TIFF that already fits is left alone, and a still WebP is
+  no longer taken for an animation because of four letters inside it.
+- A camera raw file is refused. Some were turned into a copy of the small
+  thumbnail inside them.
+- A plan that turns a PNG into a JPEG says that metadata is removed, and every
+  image plan says when colors made for gray or for print are read as sRGB.
+- A changed photo keeps its colors. A photo with its own color profile, such as
+  an iPhone's Display P3, came out washed out, because the profile was dropped
+  and the pixels were left as they were. They are converted to sRGB now, and
+  the plan says so before anything runs (D-049).
+- The plan and the result say when a photo holds a second picture, such as HDR
+  data, that a changed copy leaves out (D-049).
 - A long video aimed at a small size limit no longer comes out as flat grey,
   unreadable frames reported as a success. A 7-minute 1080p 60 fps recording
   aimed at 20 MB kept its full size and frame rate on about 209 kbit/s of
