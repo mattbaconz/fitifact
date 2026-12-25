@@ -153,3 +153,28 @@ test("200% zoom keeps the working result usable", async ({
     fullPage: true,
   });
 });
+
+test("the desktop app's Setup window has one scrollbar", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium-desktop");
+  await page.addInitScript(() => {
+    const doctor = { schema: "fitifact.doctor/v1", healthy: true, tools: [], capabilities: [], warnings: [] };
+    Object.assign(window, {
+      __TAURI_INTERNALS__: {
+        invoke: async (command: string) => (command === "doctor" ? doctor : 0),
+        transformCallback: () => 0,
+        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
+      },
+    });
+  });
+  // The size that the app opens with.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Set up Fitifact" });
+  await expect(dialog).toBeVisible();
+  const scrolled = (box: Element) => {
+    box.scrollTop = 99;
+    return box.scrollTop;
+  };
+  expect(await dialog.evaluate(scrolled)).toBe(0);
+  expect(await dialog.locator(".setup-sheet").evaluate(scrolled)).toBe(99);
+});
