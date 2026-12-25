@@ -55,6 +55,7 @@ $ciRequirements = @(
     @{ Name = "decoder-free HEIC gate"; Pattern = 'FITIFACT_HEIC_APPROVED: "false"' },
     @{ Name = "decoder-free HEIC browser check"; Pattern = 'npm run test:e2e:heic-off' },
     @{ Name = "all-browser workflow"; Pattern = '(?m)^\s+run: npm run test:e2e\s*$' },
+    @{ Name = "upload-box package browser tests"; Pattern = '(?m)^\s+run: npm run test:browser\s*$' },
     @{ Name = "default HEIC artifact assertion"; Pattern = 'Default artifact is missing the lazy HEIC decoder' },
     @{ Name = "Pages redirect to fitifact.com"; Pattern = 'Copy-Item \.\./scripts/pages-redirect\.html \(Join-Path \$pages 404\.html\)' },
     @{ Name = "pinned Pages artifact upload"; Pattern = 'actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5\.0\.0' },

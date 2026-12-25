@@ -56,7 +56,10 @@ jobs:
         with:
           node-version-file: web/.node-version
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            packages/fitifact/package-lock.json
+            packages/fitifact/test/bundlers/package-lock.json
       - name: Install pinned npm
         run: npm install --global npm@11.5.1
       - name: Record and enforce web toolchain
@@ -107,6 +110,26 @@ jobs:
           }
       - name: Browser workflow tests
         run: npm run test:e2e
+      # The upload-box package builds from this job's engine, HEIC decoder and browsers.
+      - name: Upload-box package lint, unit tests and build
+        working-directory: packages/fitifact
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+      - name: Upload-box package in Vite, webpack and Next.js sites
+        working-directory: packages/fitifact
+        run: npm run build:bundlers
+      - name: Upload-box package browser tests
+        working-directory: packages/fitifact
+        run: npm run test:browser
+      # The Chrome extension shares this job's engine, web dependencies and Chromium.
+      - name: Chrome extension build and tests
+        working-directory: apps/extension
+        run: |
+          npm ci
+          npm run test:e2e
       - name: Build GitHub Pages redirect
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
