@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Same form, same photo | Fitifact</title>
+    <meta name="description" content="One upload form, twice. The first refuses a photo in iPhone format, and the second takes it." />
+    <link rel="stylesheet" href="/brand/tokens.css" />
+    <link rel="stylesheet" href="/brand/components.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <script type="module" src="demo.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="yes" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></symbol>
+      <symbol id="no" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9m0-9-9 9" /></symbol>
+      <symbol id="open" viewBox="0 0 20 20"><path d="M6 10h8" /></symbol>
+    </svg>
+    <header>
+      <a href="https://fitifact.com/">
+        <svg viewBox="0 0 384 398" aria-hidden="true">
+          <path d="M50 3H143V70H72V113H143V180H72V395H2V51A48 48 0 0 1 50 3Z" />
+          <path d="M162 70H232V113H280L290 145L280 180H232V395H162V70Z" />
+          <path d="M311 329H381V395H311V329Z" />
+        </svg>
+        Fitifact
+      </a>
+    </header>
+
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Same form, same&nbsp;photo.</h1>
+          <p>
+            Both forms take a JPEG or PNG of up to 2&nbsp;MB, and both run the same code. The second one also has the
+            highlighted lines. Pick a photo to try them.
+          </p>
+        </div>
+        <div class="samples" role="group" aria-label="Pick a photo for both forms">
+          <button type="button" data-sample="iphone">
+            <span>HEIC</span><strong>A photo in iPhone format</strong><i aria-hidden="true">→</i>
+          </button>
+          <button type="button" data-sample="large">
+            <span>JPEG</span><strong>A 12-megapixel photo</strong><i aria-hidden="true">→</i>
+          </button>
+          <button type="button" data-sample="fits">
+            <span>JPEG</span><strong>One that already fits</strong><i aria-hidden="true">→</i>
+          </button>
+          <label>
+            <span>Yours</span><strong>Your own photo</strong><i aria-hidden="true">→</i>
+            <input type="file" id="own" />
+          </label>
+        </div>
+      </div>
+
+      <div class="forms">
+        <form class="ft-card" aria-labelledby="without">
+          <h2 id="without">Without Fitifact</h2>
+          <label class="box">
+            <strong>Profile photo</strong>
+            <span>Choose or drop one</span>
+            <b hidden></b>
+            <img alt="" hidden />
+            <input type="file" name="photo" accept="image/jpeg,image/png" />
+          </label>
+          <output>No photo</output>
+          <ul>
+            <li>
+              <svg aria-hidden="true"><use href="#open" /></svg> JPEG or PNG <b></b>
+            </li>
+            <li>
+              <svg aria-hidden="true"><use href="#open" /></svg> Up to 2 MB <b></b>
+            </li>
+          </ul>
+          <p hidden>Please choose another photo.</p>
+          <pre><code><span>&lt;input type="file" name="photo"</span>
+<span>  accept="image/jpeg,image/png"&gt;</span></code></pre>
+        </form>
+
+        <form class="ft-card" aria-labelledby="with">
+          <h2 id="with">With Fitifact</h2>
+          <label class="box">
+            <strong>Profile photo</strong>
+            <span>Choose or drop one</span>
+            <b hidden></b>
+            <img alt="" hidden />
+            <input type="file" name="photo" accept="image/jpeg,image/png" data-fitifact data-max-bytes="2000000" />
+          </label>
+          <output>No photo</output>
+          <ul>
+            <li>
+              <svg aria-hidden="true"><use href="#open" /></svg> JPEG or PNG <b></b>
+            </li>
+            <li>
+              <svg aria-hidden="true"><use href="#open" /></svg> Up to 2 MB <b></b>
+            </li>
+          </ul>
+          <p hidden>Please choose another photo.</p>
+          <pre><code><span>&lt;input type="file" name="photo"</span>
+<span>  accept="image/jpeg,image/png"</span>
+<ins>  data-fitifact</ins>
+<ins>  data-max-bytes="2000000"&gt;</ins>
+<span> </span>
+<ins>import "fitifact/auto";</ins></code></pre>
+        </form>
+      </div>
+
+      <dl>
+        <div>
+          <dt>With react-dropzone</dt>
+          <dd>
+            Import <code>useDropzone</code> from <code>fitifact/react-dropzone</code>. Your own <code>accept</code> and
+            <code>maxSize</code> say what fits.
+          </dd>
+        </div>
+        <div>
+          <dt>A photo that fits</dt>
+          <dd>It goes through untouched, and the engine isn’t downloaded.</dd>
+        </div>
+        <div>
+          <dt>A photo that can’t fit</dt>
+          <dd>Your form gets the original, and the visitor reads why. Nothing is ever cropped.</dd>
+        </div>
+        <div>
+          <dt>Where it runs</dt>
+          <dd>In the visitor’s browser. Photos go nowhere until your form sends them.</dd>
+        </div>
+      </dl>
+    </main>
+  </body>
+</html>

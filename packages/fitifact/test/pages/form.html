@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Two upload forms</title>
+    <script type="module" src="form.js"></script>
+  </head>
+  <body>
+    <form id="plain">
+      <label>Photo <input type="file" name="photo" accept="image/jpeg,image/png" required /></label>
+      <output></output>
+      <button>Send</button>
+    </form>
+    <form id="fitted">
+      <label
+        >Photo
+        <input
+          type="file"
+          name="photo"
+          accept="image/jpeg,image/png"
+          required
+          multiple
+          data-fitifact
+          data-max-bytes="2000000"
+      /></label>
+      <output></output>
+      <button name="how" value="now">Send</button>
+    </form>
+  </body>
+</html>
