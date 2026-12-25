@@ -222,14 +222,16 @@ test("the picker offers every photo, only during the click and only for photos",
 });
 
 test("a limit that makes no sense leaves the page as it was, and says so to its developer", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("console", (message) => errors.push(message.text()));
-  await page.evaluate(() => {
+  // Read inside the page, because Playwright doesn't pass on the words of an error in Firefox.
+  const errors = await page.evaluateHandle(() => {
+    const errors: string[] = [];
+    console.error = (error) => errors.push(String(error));
     document.querySelector<HTMLInputElement>("#fitted input")!.dataset.maxBytes = "2MB";
+    return errors;
   });
   await chooseHeic(page);
   await expect(verdict(page)).toHaveText(REFUSED);
-  expect(errors.join()).toContain("maxBytes must be a whole number above zero");
+  expect((await errors.jsonValue()).join()).toContain("maxBytes must be a whole number above zero");
 });
 
 test("a second copy of the script changes nothing", async ({ page }) => {

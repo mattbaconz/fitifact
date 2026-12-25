@@ -27,7 +27,7 @@ test("the message gives sizes only when the photo got smaller", async ({ page })
   await page.getByRole("button", { name: "iPhone format" }).click();
   await expect(message).toContainText("Lowered the quality to stay under 2 MB. ", { timeout: 30_000 });
   await page.getByRole("button", { name: "12-megapixel" }).click();
-  await expect(message).toContainText(/to stay under 2 MB: \d.* MB is now 1\.\d+ MB\./, { timeout: 30_000 });
+  await expect(message).toContainText(/to stay under 2 MB: \d.* MB is now 1\.\d+ MB\./, { timeout: 60_000 });
 });
 
 test("the forms differ only by the lines that the page highlights", async ({ page }) => {

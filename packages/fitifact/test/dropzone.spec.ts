@@ -16,10 +16,12 @@ const show = async (page: Page, options: object = {}) => {
       for (const file of files) dataTransfer.items.add(file);
       const target = document.querySelector(`#${zone}`)!;
       for (const step of steps) {
+        const init = { bubbles: true, cancelable: true };
+        // Not every browser lets a script make a paste that holds files, so this one gets them afterwards.
         target.dispatchEvent(
           step === "paste"
-            ? new ClipboardEvent(step, { bubbles: true, cancelable: true, clipboardData: dataTransfer })
-            : new DragEvent(step, { bubbles: true, cancelable: true, dataTransfer }),
+            ? Object.defineProperty(new Event(step, init), "clipboardData", { value: dataTransfer })
+            : new DragEvent(step, { ...init, dataTransfer }),
         );
       }
     };
@@ -27,6 +29,7 @@ const show = async (page: Page, options: object = {}) => {
   await open(page, `test/pages/dropzone.html?options=${encodeURIComponent(JSON.stringify(options))}`);
   await expect(page.locator("#fitted input")).toBeAttached();
 };
+/** These start with a file's path. react-dropzone begins a dropped one with "./" in Chrome, and with "/" in Firefox and Safari. */
 const answers = (page: Page, zone = "fitted") => page.locator(`#${zone} li`);
 
 test("a picked iPhone photo is refused by react-dropzone and accepted after changing one import", async ({ page }) => {
@@ -46,9 +49,9 @@ test("so are a dropped 12-megapixel photo and a pasted screenshot", async ({ pag
     const photo = await window.drawn("beach.jpg", "image/jpeg", 4032, 3024);
     for (const zone of ["plain", "fitted"]) window.drag(zone, ["dragenter", "drop"], [photo]);
   });
-  await expect(answers(page, "plain")).toHaveText("Refused ./beach.jpg: file-too-large. ");
+  await expect(answers(page, "plain")).toHaveText(/^Refused \.?\/beach\.jpg: file-too-large\./);
   await expect(page.locator("#fitted b")).toHaveText("Working");
-  await expect(answers(page)).toHaveText(/^Accepted \.\/beach\.jpg\. Lowered the quality/, { timeout: 20_000 });
+  await expect(answers(page)).toHaveText(/^Accepted \.?\/beach\.jpg\. Lowered the quality/, { timeout: 20_000 });
   await expect(page.locator("#fitted b")).toBeEmpty();
 
   await page.evaluate(async () => {
@@ -81,7 +84,7 @@ test("the drop zone says yes while a photo is still being dragged, and no to oth
 test("a photo that can't fit gets react-dropzone's own refusal, and the reason is there to show", async ({ page }) => {
   await show(page);
   await page.evaluate(async () => window.drag("fitted", ["drop"], [await window.file("animated-gif.gif", "image/gif")]));
-  await expect(answers(page)).toHaveText(/^Refused \.\/animated-gif\.gif: file-invalid-type\. .*several pictures/);
+  await expect(answers(page)).toHaveText(/^Refused \.?\/animated-gif\.gif: file-invalid-type\. .*several pictures/);
 });
 
 test("newer files replace the ones still being changed", async ({ page }) => {
@@ -95,7 +98,7 @@ test("newer files replace the ones still being changed", async ({ page }) => {
       window.drag("fitted", ["drop"], [quick]);
     }, pause);
   await drop(100);
-  await expect(answers(page)).toHaveText(/^Accepted \.\/quick\.jpg/);
+  await expect(answers(page)).toHaveText(/^Accepted \.?\/quick\.jpg/);
   await drop(0);
   await page.waitForTimeout(4_000); // Longer than the slow photos would have taken.
   expect(await page.evaluate(() => window.heard)).toEqual(["fitted quick.jpg", "fitted quick.jpg"]);
@@ -141,7 +144,7 @@ test("pixel limits are kept, and a photo that can't meet them is refused", async
     const files = [await window.file("a.webp", "image/webp", "still-webp.webp"), await window.file("animated-gif.gif", "image/gif")];
     window.drag("fitted", ["drop"], files);
   });
-  await expect(answers(page)).toHaveText([/^Accepted \.\/a\.webp\. Resized from .* to 4 ×/, /^Refused .*gif: animated\./]);
+  await expect(answers(page)).toHaveText([/^Accepted \.?\/a\.webp\. Resized from .* to 4 ×/, /^Refused .*gif: animated\./]);
 });
 
 test("the picker offers every photo during the click only", async ({ page, browserName }) => {
