@@ -198,6 +198,7 @@ All notable changes to Fitifact are documented here.
 - A file the browser can't read (moved or deleted after you chose it, or a
   cloud file that isn't on the device yet) is refused in plain words instead of
   leaving the page silent.
+- The desktop app's Setup window shows one scroll bar. It showed two side by side.
 
 ## [1.0.0-rc.1] - first 1.0 candidate
 

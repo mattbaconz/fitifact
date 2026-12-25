@@ -1618,6 +1618,8 @@ code {
   background: var(--scrim);
 }
 .setup-sheet {
+  /* Holds its hidden legends. Placed by the dialog, they made that scroll too. */
+  position: relative;
   width: 100%;
   max-height: 90dvh;
   overflow: auto;
