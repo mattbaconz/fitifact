@@ -36,8 +36,10 @@ declare module "*fitifact_wasm.js" {
       icc: Uint8Array | undefined,
       extraPictures: boolean,
     ): Photo;
+    check(constraints: string): string;
     /** Uses the photo up, so there is nothing left to free. */
     adapt(constraints: string, options: string): WasmAdapt;
+    free(): void;
   }
   export interface WasmAdapt {
     report_json: string;
