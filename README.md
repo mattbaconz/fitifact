@@ -16,7 +16,7 @@ no-op. Nothing is uploaded.
 
 ![Fitifact in the browser: a PNG checked against "JPEG, max 2 MB", converted to JPEG, and verified, with each requirement measured before and after](docs/screenshots/web-adapted.png)
 
-![The Fitifact desktop app: a 38 MB HEVC phone clip fitted to Discord's 20 MB limit as an H.264 MP4, verified 7 of 7, ready to paste with Copy file](docs/screenshots/desktop-discord-video.png)
+![The Fitifact desktop app: a 40 MB HEVC phone clip fitted to Discord's 20 MB limit as an H.264 MP4, verified 7 of 7, ready to paste with Copy file](docs/screenshots/desktop-discord-video.png)
 
 The public web app adapts still photos locally in the browser and handles video
 there too: it repackages video into MP4 when no re-encoding is needed and
