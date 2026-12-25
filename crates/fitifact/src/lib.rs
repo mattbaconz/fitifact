@@ -15,6 +15,7 @@ pub mod error;
 pub mod ffmpeg;
 pub mod image;
 pub mod image_adapt;
+mod image_color;
 pub mod inspect;
 pub mod local;
 pub mod media_fit;
@@ -48,18 +49,18 @@ pub use constraints::{
 pub use error::{Error, ErrorCode};
 pub use ffmpeg::{FfmpegProvider, ffmpeg_args};
 pub use image::{
-    ImageProvider, MAX_IMAGE_INPUT_BYTES, MAX_IMAGE_PIXELS,
-    artifact_from_bytes as image_artifact_from_bytes, encode_jpeg_bytes, sample_animated_gif,
-    sample_bmp_rgb, sample_gif_rgb, sample_jpeg_rgb, sample_png_rgb, sample_tiff_rgb,
-    sample_webp_rgb, unrecognized_input,
+    DecodedImage, ImageProvider, MAX_IMAGE_INPUT_BYTES, MAX_IMAGE_PIXELS,
+    artifact_from_bytes as image_artifact_from_bytes, encode_jpeg_bytes, heic_artifact, open_image,
+    sample_animated_gif, sample_bmp_rgb, sample_gif_rgb, sample_jpeg_rgb, sample_png_rgb,
+    sample_tiff_rgb, sample_webp_rgb, unrecognized_input,
 };
 pub use image_adapt::{
     AtomicCancellation, BuiltinImageProvider, CancellationSignal, ImageAdaptExecution,
     ImageAdaptOperation, ImageAdaptOptions, ImageAdaptPlan, ImageAdaptProvider,
     ImageAdaptStepTarget, ImageAdaptTarget, ImageCropRequirement, ImageExecutionStats,
     ImageFirstFrameRequirement, ImageMetadataBehavior, ImagePreservationClaim, ImageProviderOutput,
-    NeverCancelled, NormalizedCropRectangle, execute_image_adaptation,
-    execute_image_adaptation_with_provider, plan_image_adaptation,
+    NeverCancelled, NormalizedCropRectangle, execute_decoded_image_adaptation,
+    execute_image_adaptation, execute_image_adaptation_with_provider, plan_image_adaptation,
 };
 pub use inspect::{
     DefaultInspector, FfprobeInspector, Inspector, artifact_from_ffprobe_json, inspect,

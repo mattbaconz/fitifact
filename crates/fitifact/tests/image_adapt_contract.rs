@@ -14,7 +14,9 @@ use fitifact::image_adapt::{
     plan_image_adaptation,
 };
 use image::codecs::jpeg::JpegEncoder;
-use image::{ColorType, DynamicImage, ImageBuffer, ImageFormat as EncoderFormat, Rgba};
+use image::{
+    ColorType, DynamicImage, ImageBuffer, ImageEncoder, ImageFormat as EncoderFormat, Rgba,
+};
 
 fn constraints(hard: serde_json::Value) -> ConstraintSet {
     compile_from_json(
@@ -159,6 +161,68 @@ fn resize_only_preserves_png_and_aspect_ratio() {
 }
 
 #[test]
+fn a_size_limit_that_does_not_divide_evenly_scales_instead_of_cropping() {
+    let limit = |field: &str, op: &str, value: u32| serde_json::json!({"id": format!("{field}-{op}"), "field": field, "op": op, "value": value});
+    let (width, height) = ("image.width", "image.height");
+    for (source, hard, expected) in [
+        ((400, 225), vec![limit(width, "lte", 108)], (108, 61)),
+        ((302, 403), vec![limit(width, "lte", 100)], (100, 133)),
+        ((160, 107), vec![limit(height, "lte", 80)], (120, 80)),
+        ((302, 403), vec![limit(width, "eq", 100)], (100, 133)),
+        ((302, 403), vec![limit(height, "eq", 100)], (75, 100)),
+        ((302, 403), vec![limit(width, "gte", 500)], (500, 667)),
+        (
+            (302, 403),
+            vec![limit(width, "lte", 100), limit(height, "lte", 100)],
+            (75, 100),
+        ),
+    ] {
+        let input = noisy_png(source.0, source.1);
+        let target = constraints(serde_json::json!(hard));
+        let plan = plan_for(&input, &target);
+        assert!(!plan.target.crop.required, "{source:?} {hard:?}");
+        let result = execute_image_adaptation(
+            &input,
+            &target,
+            &plan,
+            &ImageAdaptOptions::default(),
+            &NeverCancelled,
+        )
+        .unwrap_or_else(|error| panic!("{source:?} {hard:?}: {error}"));
+        let facts = result.output_artifact.image.unwrap();
+        assert_eq!(facts.width.zip(facts.height), Some(expected), "{source:?}");
+    }
+
+    // The byte limit then shrinks a side that was already rounded once.
+    for (source, divisor) in [((403, 302), 20), ((257, 101), 9), ((320, 201), 40)] {
+        let input = noisy_png(source.0, source.1);
+        let bytes = input.len() / divisor;
+        let target = constraints(serde_json::json!([
+            {"id":"format","field":"image.format","op":"in","value":["jpeg"]},
+            limit(width, "lte", source.0 * 3 / 4),
+            {"id":"bytes","field":"file.bytes","op":"lte","value":bytes}
+        ]));
+        let result = execute_image_adaptation(
+            &input,
+            &target,
+            &plan_for(&input, &target),
+            &ImageAdaptOptions::default(),
+            &NeverCancelled,
+        )
+        .unwrap_or_else(|error| panic!("{source:?} /{divisor}: {error}"));
+        assert!(result.stats.dimension_reductions >= 1, "{source:?}");
+        assert!(result.output.unwrap().len() <= bytes);
+    }
+
+    // Wide enough and low enough at once: this photo only gets there by losing a part.
+    let target = constraints(serde_json::json!([
+        limit(width, "gte", 300),
+        limit(height, "lte", 100)
+    ]));
+    assert!(plan_for(&noisy_png(302, 403), &target).target.crop.required);
+}
+
+#[test]
 fn near_equal_aspect_change_requires_and_honors_crop_consent() {
     let input = sample_png_rgb(100, 100);
     let target = constraints(serde_json::json!([
@@ -241,6 +305,113 @@ fn lossless_png_fitting_uses_no_more_than_three_proportional_reductions() {
     .unwrap();
     assert!(result.output.as_ref().unwrap().len() as u64 <= limit);
     assert!((1..=3).contains(&result.stats.dimension_reductions));
+}
+
+#[test]
+fn a_large_screenshot_keeps_its_pixels_by_becoming_a_jpeg_when_it_may() {
+    let fit = |source: &[u8], formats: serde_json::Value| {
+        let target = constraints(serde_json::json!([
+            {"id":"format","field":"image.format","op":"in","value":formats},
+            {"id":"bytes","field":"file.bytes","op":"lte","value":source.len() / 2}
+        ]));
+        let plan = plan_for(source, &target);
+        execute_image_adaptation(
+            source,
+            &target,
+            &plan,
+            &ImageAdaptOptions::default(),
+            &NeverCancelled,
+        )
+        .unwrap()
+    };
+    let shown = |result: &fitifact::ImageAdaptExecution| {
+        let image = result.output_artifact.image.clone().unwrap();
+        (image.format.unwrap(), image.width.unwrap())
+    };
+    let opaque = noisy_png(200, 120);
+    let either = fit(&opaque, serde_json::json!(["png", "jpeg"]));
+    assert_eq!(shown(&either), (ImageFormat::Jpeg, 200));
+    let png_only = shown(&fit(&opaque, serde_json::json!(["png"])));
+    assert_eq!(png_only.0, ImageFormat::Png);
+    assert!(png_only.1 < 200);
+    let transparent = shown(&fit(
+        &rgba_png(200, 120),
+        serde_json::json!(["png", "jpeg"]),
+    ));
+    assert_eq!(transparent.0, ImageFormat::Png);
+}
+
+#[test]
+fn proportional_fitting_accepts_shapes_that_do_not_divide_evenly() {
+    // A phone photo and common screen shapes: the reduced side has to round to a whole pixel.
+    for (width, height) in [(403, 302), (302, 403), (320, 200), (341, 192), (257, 101)] {
+        let input = noisy_png(width, height);
+        for (format, divisor) in [("png", 3), ("png", 9), ("webp", 3), ("jpeg", 40)] {
+            let limit = input.len() as u64 / divisor;
+            let target = constraints(serde_json::json!([
+                {"id":"format","field":"image.format","op":"in","value":[format]},
+                {"id":"bytes","field":"file.bytes","op":"lte","value":limit}
+            ]));
+            let plan = plan_for(&input, &target);
+            let result = execute_image_adaptation(
+                &input,
+                &target,
+                &plan,
+                &ImageAdaptOptions::default(),
+                &NeverCancelled,
+            )
+            .unwrap_or_else(|error| panic!("{width}x{height} {format} /{divisor}: {error}"));
+            assert!(result.output.unwrap().len() as u64 <= limit);
+        }
+    }
+}
+
+#[test]
+fn a_small_photo_that_grows_as_png_still_fits_the_limit() {
+    let source = noisy_png(400, 300);
+    let photo = image::load_from_memory(&source).unwrap().to_rgb8();
+    let mut input = Vec::new();
+    JpegEncoder::new_with_quality(&mut input, 60)
+        .encode(photo.as_raw(), 400, 300, ColorType::Rgb8.into())
+        .unwrap();
+    let limit = input.len() as u64 + 1_000;
+    let target = constraints(serde_json::json!([
+        {"id":"format","field":"image.format","op":"in","value":["png"]},
+        {"id":"bytes","field":"file.bytes","op":"lte","value":limit}
+    ]));
+    let plan = plan_for(&input, &target);
+    let result = execute_image_adaptation(
+        &input,
+        &target,
+        &plan,
+        &ImageAdaptOptions::default(),
+        &NeverCancelled,
+    )
+    .unwrap();
+    assert!(result.output.unwrap().len() as u64 <= limit);
+    assert!(result.stats.dimension_reductions >= 1);
+}
+
+#[test]
+fn a_small_drawing_that_grows_as_a_jpeg_still_fits_the_limit() {
+    // Flat areas cost a PNG almost nothing, and a JPEG about two bytes for every 8 x 8 pixels.
+    let input = small_png(1_600, 800);
+    let limit = 20_000;
+    assert!(input.len() < limit);
+    let target = constraints(serde_json::json!([
+        {"id":"format","field":"image.format","op":"in","value":["jpeg"]},
+        {"id":"bytes","field":"file.bytes","op":"lte","value":limit}
+    ]));
+    let result = execute_image_adaptation(
+        &input,
+        &target,
+        &plan_for(&input, &target),
+        &ImageAdaptOptions::default(),
+        &NeverCancelled,
+    )
+    .unwrap();
+    assert!(result.output.unwrap().len() <= limit);
+    assert!(result.stats.dimension_reductions >= 1);
 }
 
 #[test]
@@ -372,10 +543,10 @@ fn small_but_material_aspect_changes_also_require_crop() {
 }
 
 #[test]
-fn planner_and_renderer_reject_targets_over_twenty_four_megapixels() {
+fn planner_and_renderer_reject_targets_over_twenty_five_megapixels() {
     let input = sample_png_rgb(2, 1);
     let target = constraints(serde_json::json!([
-        {"id":"width","field":"image.width","op":"eq","value":6001},
+        {"id":"width","field":"image.width","op":"eq","value":6251},
         {"id":"height","field":"image.height","op":"eq","value":4000}
     ]));
     let artifact = artifact_from_bytes(None, &input).unwrap();
@@ -386,7 +557,7 @@ fn planner_and_renderer_reject_targets_over_twenty_four_megapixels() {
 
     let safe_target = format_target("jpeg");
     let mut forged = plan_for(&input, &safe_target);
-    forged.target.width = 6001;
+    forged.target.width = 6251;
     forged.target.height = 4000;
     let error = fitifact::BuiltinImageProvider
         .render(
@@ -446,6 +617,41 @@ fn alpha_is_preserved_through_png_and_never_flattened_implicitly() {
     )
     .unwrap();
     assert_eq!(result.output_artifact.image.unwrap().alpha, Some(true));
+}
+
+#[test]
+fn an_approved_crop_may_leave_out_everything_transparent() {
+    let image = ImageBuffer::from_fn(160, 80, |x, y| {
+        let alpha = if (40..120).contains(&x) { 255 } else { 0 };
+        Rgba([x as u8, y as u8, 100, alpha])
+    });
+    let mut input = Cursor::new(Vec::new());
+    DynamicImage::ImageRgba8(image)
+        .write_to(&mut input, EncoderFormat::Png)
+        .unwrap();
+    let input = input.into_inner();
+    let target = constraints(serde_json::json!([
+        {"id":"width","field":"image.width","op":"eq","value":80},
+        {"id":"height","field":"image.height","op":"eq","value":80}
+    ]));
+    let result = execute_image_adaptation(
+        &input,
+        &target,
+        &plan_for(&input, &target),
+        &ImageAdaptOptions {
+            crop: Some(NormalizedCropRectangle {
+                x: 0.25,
+                y: 0.0,
+                width: 0.5,
+                height: 1.0,
+            }),
+            crop_consent: true,
+            ..Default::default()
+        },
+        &NeverCancelled,
+    )
+    .unwrap();
+    assert_eq!(result.output_artifact.image.unwrap().alpha, Some(false));
 }
 
 #[test]
@@ -514,15 +720,167 @@ fn animation_and_multi_image_inputs_are_identified_as_unsupported() {
         ErrorCode::NoValidPlan
     );
 
-    let jpeg = sample_jpeg_rgb(8, 8);
-    let mut multi = Vec::new();
-    multi.extend_from_slice(&jpeg[..2]);
-    multi.extend_from_slice(&[0xff, 0xe2, 0, 6]);
-    multi.extend_from_slice(b"MPF\0");
-    multi.extend_from_slice(&jpeg[2..]);
-    let error = artifact_from_bytes(None, &multi).unwrap_err();
-    assert_eq!(error.code, ErrorCode::InspectionUnsupported);
-    assert!(error.message.contains("multi-image"));
+    // A 3D pair, and an index too damaged to tell what else the file holds.
+    let stereo = jpeg_with_picture_index(&[0x02_0002, 0x02_0002]);
+    let unreadable = jpeg_with_segment(&sample_jpeg_rgb(8, 8), 0xe2, b"MPF\0");
+    for multi in [stereo, unreadable] {
+        let error = artifact_from_bytes(None, &multi).unwrap_err();
+        assert_eq!(error.code, ErrorCode::InspectionUnsupported);
+        assert!(error.message.contains("multi-image"));
+    }
+}
+
+#[test]
+fn a_phone_photo_with_hdr_data_or_a_preview_is_one_photo_and_says_so() {
+    let png = format_target("png");
+    let note = |lines: &[String]| lines.iter().any(|line| line.contains("second picture"));
+    // An Ultra HDR gain map, and a camera's large preview.
+    for extra in [0x00_0000, 0x01_0002] {
+        let photo = jpeg_with_picture_index(&[0x03_0000, extra]);
+        assert!(plan_for(&photo, &format_target("jpeg")).warnings.is_empty());
+        let plan = plan_for(&photo, &png);
+        assert!(note(&plan.warnings), "{:?}", plan.warnings);
+        let result = execute_image_adaptation(
+            &photo,
+            &png,
+            &plan,
+            &ImageAdaptOptions::default(),
+            &NeverCancelled,
+        )
+        .unwrap();
+        assert!(note(&result.disclosures), "{:?}", result.disclosures);
+    }
+    let alone = jpeg_with_picture_index(&[0x03_0000]);
+    assert!(!note(&plan_for(&alone, &png).warnings));
+}
+
+#[test]
+fn colors_outside_srgb_are_converted_and_disclosed() {
+    // What sRGB's pure red is called in Display P3, the profile iPhone photos carry.
+    let p3 = [234, 51, 35];
+    let note = |lines: &[String]| lines.iter().any(|line| line.contains("sRGB"));
+    let display_p3 = moxcms::ColorProfile::new_display_p3().encode().unwrap();
+    let srgb = moxcms::ColorProfile::new_srgb().encode().unwrap();
+    for (icc, expected, converted) in [(display_p3, [255, 0, 0], true), (srgb, p3, false)] {
+        let photo = flat_jpeg_with_profile(p3, icc);
+        for format in ["png", "webp", "jpeg"] {
+            let target = constraints(serde_json::json!([
+                {"id":"format","field":"image.format","op":"in","value":[format]},
+                {"id":"width","field":"image.width","op":"lte","value":16}
+            ]));
+            let plan = plan_for(&photo, &target);
+            assert_eq!(note(&plan.warnings), converted);
+            let result = execute_image_adaptation(
+                &photo,
+                &target,
+                &plan,
+                &ImageAdaptOptions::default(),
+                &NeverCancelled,
+            )
+            .unwrap();
+            assert_eq!(note(&result.disclosures), converted);
+            let output = image::load_from_memory(&result.output.unwrap()).unwrap();
+            let actual = output.to_rgb8().get_pixel(8, 8).0;
+            assert!(
+                actual
+                    .iter()
+                    .zip(expected)
+                    .all(|(a, b): (&u8, u8)| a.abs_diff(b) <= 4),
+                "{format}: {actual:?} should be {expected:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn colors_made_for_gray_or_print_are_disclosed() {
+    let gray = moxcms::ColorProfile::new_gray_with_gamma(1.8);
+    let photo = flat_jpeg_with_profile([90, 90, 90], gray.encode().unwrap());
+    let plan = plan_for(&photo, &format_target("png"));
+    assert!(plan.warnings.iter().any(|line| line.contains("gray")));
+}
+
+#[test]
+fn a_large_photo_lands_just_under_its_limit_in_few_encodes() {
+    // Flat sky over noise, so a sample that misses either half predicts badly.
+    let picture = image::RgbImage::from_fn(1_200, 800, |x, y| {
+        let noise = (x.wrapping_mul(2_654_435_761) ^ y.wrapping_mul(40_503)).rotate_left(13);
+        if y < 300 {
+            image::Rgb([90, 140, (200 + x / 40) as u8])
+        } else {
+            image::Rgb([
+                (noise % 97) as u8,
+                (noise / 97 % 89) as u8,
+                (x / 8 + noise % 31) as u8,
+            ])
+        }
+    });
+    let picture = DynamicImage::ImageRgb8(picture);
+    let mut source = Cursor::new(Vec::new());
+    picture.write_to(&mut source, EncoderFormat::Png).unwrap();
+    let source = source.into_inner();
+    for quality in [90, 70, 55] {
+        let limit = jpeg_size(&picture, quality);
+        let target = constraints(serde_json::json!([
+            {"id":"format","field":"image.format","op":"in","value":["jpeg"]},
+            {"id":"bytes","field":"file.bytes","op":"lte","value":limit}
+        ]));
+        let result = execute_image_adaptation(
+            &source,
+            &target,
+            &plan_for(&source, &target),
+            &ImageAdaptOptions::default(),
+            &NeverCancelled,
+        )
+        .unwrap();
+        let size = result.output.unwrap().len() as u64;
+        assert!(
+            size <= limit && size * 100 >= limit * 88,
+            "{size} of {limit}"
+        );
+        assert!(result.stats.jpeg_encodes <= 2, "{:?}", result.stats);
+        assert_eq!(result.stats.dimension_reductions, 0);
+    }
+}
+
+#[test]
+fn an_output_may_be_larger_than_the_files_that_can_be_opened() {
+    // A 25-megapixel photo as a PNG. This one is a small PNG made large by what follows it.
+    struct LargeProvider;
+    impl ImageAdaptProvider for LargeProvider {
+        fn render(
+            &self,
+            _input: &[u8],
+            _plan: &fitifact::ImageAdaptPlan,
+            _options: &ImageAdaptOptions,
+            _cancellation: &dyn fitifact::CancellationSignal,
+        ) -> fitifact::error::Result<ImageProviderOutput> {
+            let mut bytes = sample_png_rgb(32, 32);
+            bytes.resize(fitifact::image::MAX_IMAGE_INPUT_BYTES + 1, 0);
+            Ok(ImageProviderOutput {
+                bytes,
+                stats: Default::default(),
+            })
+        }
+    }
+
+    let input = sample_jpeg_rgb(32, 32);
+    let target = format_target("png");
+    let result = execute_image_adaptation_with_provider(
+        &input,
+        &target,
+        &plan_for(&input, &target),
+        &ImageAdaptOptions::default(),
+        &NeverCancelled,
+        &LargeProvider,
+    )
+    .unwrap();
+    assert!(result.report.compatible);
+    let too_large = vec![0xff; fitifact::image::MAX_IMAGE_INPUT_BYTES + 1];
+    assert_eq!(
+        artifact_from_bytes(None, &too_large).unwrap_err().code,
+        ErrorCode::InspectionLimit
+    );
 }
 
 #[test]
@@ -594,6 +952,58 @@ fn post_validation_rejects_provider_output_that_keeps_metadata() {
     )
     .unwrap_err();
     assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+/// A JPEG whose index lists pictures of these kinds, starting with the photo itself.
+fn jpeg_with_picture_index(kinds: &[u32]) -> Vec<u8> {
+    let mut index = b"MPF\0MM\0*\0\0\0\x08\0\x01\xb0\x02\0\x07".to_vec();
+    index.extend_from_slice(&(16 * kinds.len() as u32).to_be_bytes());
+    index.extend_from_slice(&[0, 0, 0, 26, 0, 0, 0, 0]);
+    for kind in kinds {
+        index.extend_from_slice(&kind.to_be_bytes());
+        index.extend_from_slice(&[0; 12]);
+    }
+    jpeg_with_segment(&sample_jpeg_rgb(16, 16), 0xe2, &index)
+}
+
+fn jpeg_with_segment(jpeg: &[u8], marker: u8, payload: &[u8]) -> Vec<u8> {
+    let length = u16::try_from(payload.len() + 2).unwrap();
+    [
+        &jpeg[..2],
+        &[0xff, marker],
+        &length.to_be_bytes(),
+        payload,
+        &jpeg[2..],
+    ]
+    .concat()
+}
+
+/// One flat color, compressed as well as a drawing program does it.
+fn small_png(width: u32, height: u32) -> Vec<u8> {
+    use image::codecs::png::{CompressionType, FilterType, PngEncoder};
+    let mut png = Vec::new();
+    DynamicImage::ImageRgb8(ImageBuffer::from_pixel(
+        width,
+        height,
+        image::Rgb([200, 40, 40]),
+    ))
+    .write_with_encoder(PngEncoder::new_with_quality(
+        &mut png,
+        CompressionType::Best,
+        FilterType::NoFilter,
+    ))
+    .unwrap();
+    png
+}
+
+fn flat_jpeg_with_profile(color: [u8; 3], icc: Vec<u8>) -> Vec<u8> {
+    let mut output = Vec::new();
+    let mut encoder = JpegEncoder::new_with_quality(&mut output, 95);
+    encoder.set_icc_profile(icc).unwrap();
+    encoder
+        .encode(&color.repeat(32 * 32), 32, 32, ColorType::Rgb8.into())
+        .unwrap();
+    output
 }
 
 fn noisy_jpeg(width: u32, height: u32, quality: u8) -> Vec<u8> {
@@ -671,19 +1081,11 @@ fn png_crc32(bytes: &[u8]) -> u32 {
 }
 
 fn jpeg_with_orientation_6(width: u32, height: u32) -> Vec<u8> {
-    let jpeg = sample_jpeg_rgb(width, height);
     let mut exif = b"Exif\0\0MM\0*\0\0\0\x08".to_vec();
     exif.extend_from_slice(&[0, 1]);
     exif.extend_from_slice(&[0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0]);
     exif.extend_from_slice(&[0, 0, 0, 0]);
-    let length = u16::try_from(exif.len() + 2).unwrap();
-    let mut output = Vec::with_capacity(jpeg.len() + exif.len() + 4);
-    output.extend_from_slice(&jpeg[..2]);
-    output.extend_from_slice(&[0xff, 0xe1]);
-    output.extend_from_slice(&length.to_be_bytes());
-    output.extend_from_slice(&exif);
-    output.extend_from_slice(&jpeg[2..]);
-    output
+    jpeg_with_segment(&sample_jpeg_rgb(width, height), 0xe1, &exif)
 }
 
 #[test]
@@ -778,6 +1180,75 @@ fn confirmed_webp_target_can_emit_webp() {
 }
 
 #[test]
+fn a_webp_that_has_to_change_under_a_byte_limit_becomes_a_jpeg_when_it_may() {
+    // Written lossless, even a smaller picture can outgrow the lossy WebP it came from.
+    let target = |formats: &[&str], bytes: Option<u32>| {
+        let mut hard = vec![
+            serde_json::json!({"id":"format","field":"image.format","op":"in","value":formats}),
+            serde_json::json!({"id":"width","field":"image.width","op":"lte","value":32}),
+        ];
+        hard.extend(bytes.map(
+            |bytes| serde_json::json!({"id":"bytes","field":"file.bytes","op":"lte","value":bytes}),
+        ));
+        constraints(serde_json::json!(hard))
+    };
+    let any = ["jpeg", "png", "webp"];
+    // Resized, this one is 32 x 24 pixels: 2,304 bytes before any compression.
+    let photo = sample_webp_rgb(64, 48);
+    for (formats, bytes, expected) in [
+        (&any[..], Some(2_000), ImageFormat::Jpeg),
+        (&any[..], Some(3_000), ImageFormat::Webp),
+        (&any[..], None, ImageFormat::Webp),
+        (&["png", "webp"][..], Some(2_000), ImageFormat::Webp),
+    ] {
+        let plan = plan_for(&photo, &target(formats, bytes));
+        assert_eq!(plan.target.format, expected, "{formats:?} {bytes:?}");
+    }
+    assert!(plan_for(&sample_webp_rgb(16, 12), &target(&any, Some(2_000))).noop);
+
+    // So can a PNG that has to be enlarged.
+    let input = sample_png_rgb(32, 24);
+    let target = constraints(serde_json::json!([
+        {"id":"format","field":"image.format","op":"in","value":any},
+        {"id":"width","field":"image.width","op":"gte","value":64},
+        {"id":"bytes","field":"file.bytes","op":"lte","value":2_000}
+    ]));
+    assert!(input.len() < 2_000);
+    assert_eq!(plan_for(&input, &target).target.format, ImageFormat::Jpeg);
+}
+
+#[test]
+fn a_still_picture_that_already_fits_is_a_noop_in_any_format() {
+    let clear = ImageBuffer::from_fn(16, 12, |x, _| {
+        Rgba([200, 40, 40, if x < 8 { 0 } else { 255 }])
+    });
+    let mut clear_gif = Cursor::new(Vec::new());
+    DynamicImage::ImageRgba8(clear)
+        .write_to(&mut clear_gif, EncoderFormat::Gif)
+        .unwrap();
+    for (input, formats, format) in [
+        (sample_gif_rgb(16, 12), vec!["gif"], ImageFormat::Gif),
+        (
+            clear_gif.into_inner(),
+            vec!["gif", "jpeg"],
+            ImageFormat::Gif,
+        ),
+        (sample_bmp_rgb(16, 12), vec!["bmp"], ImageFormat::Bmp),
+        (sample_tiff_rgb(16, 12), vec!["tiff"], ImageFormat::Tiff),
+    ] {
+        let target = constraints(serde_json::json!([
+            {"id":"format","field":"image.format","op":"in","value":formats},
+            {"id":"width","field":"image.width","op":"lte","value":1000}
+        ]));
+        let artifact = artifact_from_bytes(None, &input).unwrap();
+        let plan = plan_image_adaptation(&artifact, &target)
+            .unwrap_or_else(|error| panic!("{formats:?}: {error}"));
+        assert!(plan.noop, "{formats:?}");
+        assert_eq!(plan.target.format, format);
+    }
+}
+
+#[test]
 fn jpeg_png_or_webp_keeps_jpeg_when_the_source_already_is_jpeg() {
     let input = sample_jpeg_rgb(16, 12);
     let target = constraints(serde_json::json!([
@@ -848,6 +1319,29 @@ fn a_source_below_the_byte_floor_is_refused_not_padded() {
 }
 
 #[test]
+fn a_small_source_that_has_to_change_anyway_is_judged_by_its_output() {
+    // A signature as a PNG, for a form that takes a JPEG of 3 to 20 KB.
+    let input = small_png(400, 400);
+    assert!(input.len() < 3_000);
+    let target = constraints(serde_json::json!([
+        {"id":"format","field":"image.format","op":"in","value":["jpeg"]},
+        {"id":"min","field":"file.bytes","op":"gte","value":3_000},
+        {"id":"max","field":"file.bytes","op":"lte","value":20_000}
+    ]));
+    let artifact = artifact_from_bytes(None, &input).unwrap();
+    let plan = plan_image_adaptation(&artifact, &target).unwrap();
+    let result = execute_image_adaptation(
+        &input,
+        &target,
+        &plan,
+        &ImageAdaptOptions::default(),
+        &NeverCancelled,
+    )
+    .unwrap();
+    assert!((3_000..=20_000).contains(&result.output.unwrap().len()));
+}
+
+#[test]
 fn a_floor_the_jpeg_cannot_reach_is_refused_after_encoding() {
     // The PNG source is above the floor, but even quality 95 JPEG falls below it.
     let input = noisy_png(96, 96);
@@ -866,6 +1360,7 @@ fn a_floor_the_jpeg_cannot_reach_is_refused_after_encoding() {
     .unwrap_err();
     assert_eq!(error.code, ErrorCode::NoValidPlan);
     assert!(error.message.contains("does not pad"));
+    assert!(error.message.contains("even at the best JPEG quality"));
 }
 
 #[test]

@@ -177,13 +177,13 @@ fn image_resource_limits_use_exact_boundaries() {
             .code,
         fitifact::ErrorCode::InspectionLimit
     );
-    enforce_decoded_limit(6_000, 4_000).unwrap();
+    enforce_decoded_limit(6_250, 4_000).unwrap();
     assert_eq!(
-        u64::from(6_000_u32) * u64::from(4_000_u32),
+        u64::from(6_250_u32) * u64::from(4_000_u32),
         MAX_IMAGE_PIXELS
     );
     assert_eq!(
-        enforce_decoded_limit(6_000, 4_001).unwrap_err().code,
+        enforce_decoded_limit(6_250, 4_001).unwrap_err().code,
         fitifact::ErrorCode::InspectionLimit
     );
 }
@@ -201,7 +201,7 @@ fn public_jpeg_encoder_enforces_input_and_decoded_limits_before_pixel_allocation
         fitifact::ErrorCode::InspectionLimit
     );
 
-    let oversized_dimensions = png_with_dimensions(sample_png_rgb(8, 8), 6_001, 4_000);
+    let oversized_dimensions = png_with_dimensions(sample_png_rgb(8, 8), 6_251, 4_000);
     assert_eq!(
         encode_jpeg_bytes(&oversized_dimensions).unwrap_err().code,
         fitifact::ErrorCode::InspectionLimit
@@ -251,7 +251,7 @@ fn legacy_image_provider_enforces_encoded_and_decoded_limits() {
 
     std::fs::write(
         &input,
-        png_with_dimensions(sample_png_rgb(8, 8), 6_001, 4_000),
+        png_with_dimensions(sample_png_rgb(8, 8), 6_251, 4_000),
     )
     .unwrap();
     let error = ImageProvider

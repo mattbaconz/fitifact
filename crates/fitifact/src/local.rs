@@ -7,7 +7,7 @@ use crate::check::{CompatibilityReport, check};
 use crate::constraints::ConstraintSet;
 use crate::contract::AdaptationSchema;
 use crate::error::{Error, ErrorCode, ErrorEnvelope, Result};
-use crate::image::{artifact_from_bytes, encode_jpeg_bytes, looks_like_image};
+use crate::image::{artifact_from_bytes, encode_jpeg_bytes, inspect_image, looks_like_image};
 use crate::plan::{Plan, PlanOutcome, plan};
 use crate::report::{Explanation, explain_plan};
 
@@ -97,8 +97,8 @@ pub fn adapt_local_image_bytes(
                     return Ok(failed(artifact, report, Some(plan), explanation, err));
                 }
             };
-            let output_artifact = match artifact_from_bytes(None, &encoded) {
-                Ok(artifact) => artifact,
+            let output_artifact = match inspect_image(None, &encoded) {
+                Ok((artifact, _)) => artifact,
                 Err(err) => {
                     return Ok(failed(artifact, report, Some(plan), explanation, err));
                 }
@@ -178,6 +178,11 @@ mod tests {
         let result = adapt_local_image_bytes(&sample_png_rgb(8, 8), &image_jpeg()).unwrap();
         assert_eq!(result.status, AdaptationStatus::Adapted);
         assert!(!result.media_runtime_loaded);
+        let warnings = result.plan.unwrap().warnings;
+        assert!(
+            warnings.iter().any(|line| line.contains("metadata")),
+            "{warnings:?}"
+        );
         let output = result.output.expect("jpeg bytes");
         let artifact = inspect_local_bytes(&output).unwrap();
         assert_eq!(
