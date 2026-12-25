@@ -964,7 +964,9 @@ fn instantiate(
                 }],
                 expected: crate::image::jpeg_expected(width, height),
                 preservation: vec![PreservationClaim::ImageDimensions],
-                warnings: Vec::new(),
+                warnings: std::iter::once(crate::image::METADATA_NOTE.into())
+                    .chain(artifact.inspection.warnings.iter().cloned())
+                    .collect(),
             })
         }
         TransformId::ImageAdapt => None,

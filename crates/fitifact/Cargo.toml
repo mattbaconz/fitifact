@@ -13,6 +13,7 @@ serde_json = "1"
 yaml_serde = "0.10.4"
 thiserror = "2"
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp", "gif"] }
+moxcms = { version = "0.8.1", default-features = false }
 gif = { version = "0.14.2", default-features = false, features = ["std", "color_quant"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

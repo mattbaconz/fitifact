@@ -106,5 +106,5 @@ fn malformed_jpeg_fixture_returns_a_structured_decode_error() {
 fn oversized_pixels_fixture_hits_the_core_decoded_resource_limit() {
     let error = artifact_from_bytes(None, &fixture("oversized-pixels.png")).unwrap_err();
     assert_eq!(error.code, ErrorCode::InspectionLimit);
-    assert!(error.message.contains("24-megapixel limit"));
+    assert!(error.message.contains("25-megapixel limit"));
 }

@@ -237,6 +237,30 @@ fn for_profile_loads_discord_nitro_basic() {
 }
 
 #[test]
+fn shipped_profiles_work_without_a_profiles_folder() {
+    // A downloaded archive holds only the program, so `--for` cannot need the repository.
+    let photo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/image/compatible-jpeg.jpg")
+        .canonicalize()
+        .unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_fitifact"))
+        .current_dir(std::env::temp_dir())
+        .env_remove("FITIFACT_PROFILES")
+        .args([
+            "check",
+            photo.to_str().unwrap(),
+            "--for",
+            "discord/file-upload",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
+    assert_eq!(report["compatible"], true);
+}
+
+#[test]
 fn unknown_for_profile_is_a_usage_class_input_error() {
     let output = run(&[
         "check",

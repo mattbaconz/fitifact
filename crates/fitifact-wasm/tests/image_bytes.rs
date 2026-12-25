@@ -1,7 +1,7 @@
 use fitifact_wasm::{
-    adapt_bytes, adapt_rgba, compile_constraints, compile_profile, compile_requirements,
-    image_limits, inspect_bytes, plan_bytes, plan_rgba, sample_animated_gif, sample_bmp_rgb,
-    sample_gif_rgb, sample_jpeg_rgb, sample_png_rgb, sample_tiff_rgb, validate_bytes,
+    Photo, adapt_bytes, compile_constraints, compile_profile, compile_requirements, image_limits,
+    inspect_bytes, plan_bytes, plan_rgba, sample_animated_gif, sample_bmp_rgb, sample_gif_rgb,
+    sample_jpeg_rgb, sample_png_rgb, sample_tiff_rgb, validate_bytes,
 };
 
 fn parse(json: &str) -> serde_json::Value {
@@ -147,74 +147,177 @@ fn changed_aspect_requires_explicit_crop_rectangle_and_consent() {
     assert!(adapted.output.is_some());
 }
 
+const NO_CONSENT: &str = r#"{"crop":null,"crop_consent":false}"#;
+
 #[test]
-fn decoded_rgba_uses_the_same_plan_execute_and_validation_contract() {
-    let rgba = [255_u8, 0, 0, 255, 0, 255, 0, 255];
-    let target = constraints("png", 2, 1);
-    let planned_rgba = plan_rgba(&rgba, 2, 1, &target);
+fn a_heic_is_judged_as_the_file_the_person_chose_not_as_its_decoded_copy() {
+    let rgba: Vec<u8> = (0..64 * 48_u32)
+        .flat_map(|i| {
+            [
+                (i * 37 % 256) as u8,
+                (i * 91 % 256) as u8,
+                (i * 53 % 256) as u8,
+                255,
+            ]
+        })
+        .collect();
+    let heic_bytes = 900;
+    let limit = |hard: serde_json::Value| {
+        serde_json::json!({"schema":"fitifact.constraints/v1","hard":hard}).to_string()
+    };
+
+    // A destination that takes any file under a size keeps the original, whatever a PNG copy weighs.
+    let any_file = limit(serde_json::json!([
+        {"id":"bytes","field":"file.bytes","op":"lte","value":1_000}
+    ]));
+    let planned_rgba = plan_rgba(rgba.clone(), 64, 48, heic_bytes, None, false, &any_file);
     let planned = parse(&planned_rgba.report_json);
-    assert_eq!(planned["schema"], "fitifact.web-plan/v1");
     assert_eq!(planned["report"]["compatible"], true);
+    assert_eq!(planned["inspection"]["byte_length"], heic_bytes);
+    assert_eq!(planned["inspection"]["image"]["format"], "heif");
     let preview = planned_rgba.preview.expect("encoded PNG preview");
     assert_eq!(&preview[..8], b"\x89PNG\r\n\x1a\n");
-    let adapted = adapt_rgba(
-        &rgba,
-        2,
-        1,
-        &target,
-        r#"{"crop":null,"crop_consent":false}"#,
-    );
+    let kept = Photo::from_rgba(rgba.clone(), 64, 48, heic_bytes, None, false)
+        .adapt(&any_file, NO_CONSENT);
+    assert_eq!(parse(&kept.report_json)["status"], "compatible");
+    assert!(kept.output.is_none(), "the original file is the result");
+
+    // A destination without HEIC in its list never accepts the original, however large its limit.
+    let jpeg_or_png = limit(serde_json::json!([
+        {"id":"format","field":"image.format","op":"in","value":["jpeg","png"]},
+        {"id":"bytes","field":"file.bytes","op":"lte","value":1_000_000}
+    ]));
+    let planned =
+        parse(&plan_rgba(rgba.clone(), 64, 48, heic_bytes, None, false, &jpeg_or_png).report_json);
+    assert_eq!(planned["report"]["compatible"], false);
+    assert_eq!(planned["plan"]["target"]["format"], "jpeg");
+    let adapted = Photo::from_rgba(rgba.clone(), 64, 48, heic_bytes, None, false)
+        .adapt(&jpeg_or_png, NO_CONSENT);
     let report = parse(&adapted.report_json);
-    assert_eq!(report["status"], "compatible");
-    let output = adapted
-        .output
-        .expect("compatible RGBA still returns encoded bytes");
-    assert_eq!(&output[..8], b"\x89PNG\r\n\x1a\n");
-    assert_eq!(parse(&validate_bytes(&output, &target))["compatible"], true);
-    assert_eq!(report["output_artifact"]["image"]["format"], "png");
+    assert_eq!(report["status"], "adapted");
+    assert_eq!(report["output_artifact"]["image"]["width"], 64);
+    let output = adapted.output.expect("JPEG output");
+    assert_eq!(&output[..3], b"\xff\xd8\xff");
+    assert_eq!(
+        parse(&validate_bytes(&output, &jpeg_or_png))["compatible"],
+        true
+    );
+
+    // A PNG is larger than the HEIC it came from, so fitting it may need a smaller picture.
+    let png_only = limit(serde_json::json!([
+        {"id":"format","field":"image.format","op":"in","value":["png"]},
+        {"id":"bytes","field":"file.bytes","op":"lte","value":3_000}
+    ]));
+    let adapted = Photo::from_rgba(rgba.clone(), 64, 48, heic_bytes, None, false)
+        .adapt(&png_only, NO_CONSENT);
+    let report = parse(&adapted.report_json);
+    assert_eq!(report["status"], "adapted", "{report}");
+    assert!(adapted.output.expect("PNG output").len() <= 3_000);
 }
 
 #[test]
 fn decoded_rgba_rejects_length_mismatch_and_resource_limit() {
     let target = constraints("png", 1, 1);
-    let mismatch = adapt_rgba(
-        &[0; 3],
-        1,
-        1,
-        &target,
-        r#"{"crop":null,"crop_consent":false}"#,
-    );
+    let mismatch = Photo::from_rgba(vec![0; 3], 1, 1, 900, None, false)
+        .adapt(&target, r#"{"crop":null,"crop_consent":false}"#);
     assert_eq!(parse(&mismatch.report_json)["code"], "INPUT_INVALID");
 
-    let over_limit = adapt_rgba(
-        &[],
-        6_001,
-        4_000,
-        &target,
-        r#"{"crop":null,"crop_consent":false}"#,
-    );
+    let over_limit = Photo::from_rgba(Vec::new(), 6_251, 4_000, 900, None, false)
+        .adapt(&target, r#"{"crop":null,"crop_consent":false}"#);
     assert_eq!(parse(&over_limit.report_json)["code"], "INSPECTION_LIMIT");
 }
 
 #[test]
 fn opaque_decoded_rgba_can_target_jpeg_but_real_alpha_is_preserved_and_refused() {
     let target = constraints("jpeg", 2, 1);
-    let opaque = [255_u8, 0, 0, 255, 0, 255, 0, 255];
-    let planned = parse(&plan_rgba(&opaque, 2, 1, &target).report_json);
+    let opaque = vec![255_u8, 0, 0, 255, 0, 255, 0, 255];
+    let planned = parse(&plan_rgba(opaque.clone(), 2, 1, 900, None, false, &target).report_json);
     assert_eq!(planned["plan"]["target"]["format"], "jpeg");
-    let adapted = adapt_rgba(
-        &opaque,
-        2,
-        1,
-        &target,
-        r#"{"crop":null,"crop_consent":false}"#,
-    );
+    let adapted = Photo::from_rgba(opaque, 2, 1, 900, None, false)
+        .adapt(&target, r#"{"crop":null,"crop_consent":false}"#);
     assert_eq!(parse(&adapted.report_json)["status"], "adapted");
     assert_eq!(&adapted.output.expect("JPEG output")[..3], b"\xff\xd8\xff");
 
-    let translucent = [255_u8, 0, 0, 128, 0, 255, 0, 255];
-    let blocked = parse(&plan_rgba(&translucent, 2, 1, &target).report_json);
+    let translucent = vec![255_u8, 0, 0, 128, 0, 255, 0, 255];
+    let blocked = parse(&plan_rgba(translucent, 2, 1, 900, None, false, &target).report_json);
     assert_eq!(blocked["code"], "NO_VALID_PLAN");
+}
+
+#[test]
+fn one_open_photo_plans_and_adapts() {
+    let target = constraints("jpeg", 8, 4);
+    let photo = Photo::open(&sample_png_rgb(16, 8));
+    assert_eq!(
+        parse(&photo.plan(&target))["plan"]["target"]["format"],
+        "jpeg"
+    );
+    let adapted = photo.adapt(&target, NO_CONSENT);
+    assert_eq!(parse(&adapted.report_json)["status"], "adapted");
+    assert_eq!(&adapted.output.expect("JPEG output")[..3], b"\xff\xd8\xff");
+
+    // A file that cannot be opened says why at either step.
+    let broken = Photo::open(b"not a picture");
+    assert_eq!(parse(&broken.plan(&target))["schema"], "fitifact.error/v1");
+    let broken = broken.adapt(&target, NO_CONSENT);
+    assert_eq!(parse(&broken.report_json)["schema"], "fitifact.error/v1");
+}
+
+#[test]
+fn an_animation_that_fits_is_said_to_fit_although_it_cannot_be_planned_for() {
+    let target = |width: u32| {
+        serde_json::json!({
+            "schema": "fitifact.constraints/v1",
+            "hard": [
+                {"id":"format", "field":"image.format", "op":"in", "value":["gif"]},
+                {"id":"width", "field":"image.width", "op":"lte", "value":width}
+            ],
+            "preferences": {"preserve_audio":true, "preserve_resolution":true}
+        })
+        .to_string()
+    };
+    let photo = Photo::open(&sample_animated_gif(16, 12));
+    let roomy = parse(&photo.check(&target(500)));
+    assert_eq!(roomy["report"]["compatible"], true);
+    assert_eq!(roomy["inspection"]["image"]["format"], "gif");
+    assert!(parse(&photo.plan(&target(500)))["code"].is_string());
+    let tight = parse(&photo.check(&target(1)));
+    assert_eq!(tight["report"]["compatible"], false);
+    let broken = parse(&Photo::open(b"GIF89a").check(&target(500)));
+    assert!(broken["code"].is_string());
+}
+
+#[test]
+fn a_heic_photo_in_iphone_colors_comes_out_in_srgb() {
+    // What sRGB's pure red is called in Display P3.
+    let p3_red = [234_u8, 51, 35, 255].repeat(16 * 16);
+    let icc = moxcms::ColorProfile::new_display_p3().encode().unwrap();
+    let photo = Photo::from_rgba(p3_red, 16, 16, 900, Some(icc), false);
+    let target = constraints("png", 16, 16);
+    let planned = parse(&photo.plan(&target));
+    assert!(planned["plan"]["warnings"].to_string().contains("sRGB"));
+    let adapted = photo.adapt(&target, NO_CONSENT);
+    let report = parse(&adapted.report_json);
+    assert!(report["disclosures"].to_string().contains("sRGB"));
+    let output = image::load_from_memory(&adapted.output.expect("PNG output")).unwrap();
+    let [red, green, blue] = output.to_rgb8().get_pixel(8, 8).0;
+    assert!(
+        red >= 253 && green <= 3 && blue <= 3,
+        "{red} {green} {blue}"
+    );
+}
+
+#[test]
+fn a_heic_with_more_pictures_says_what_a_changed_copy_leaves_out() {
+    let open = |extra| Photo::from_rgba(vec![255; 16 * 16 * 4], 16, 16, 900, None, extra);
+    let target = constraints("jpeg", 16, 16);
+    for extra in [true, false] {
+        let planned = parse(&open(extra).plan(&target));
+        let warnings = planned["plan"]["warnings"].to_string();
+        assert_eq!(warnings.contains("second picture"), extra, "{warnings}");
+        let report = parse(&open(extra).adapt(&target, NO_CONSENT).report_json);
+        let disclosures = report["disclosures"].to_string();
+        assert_eq!(disclosures.contains("second picture"), extra);
+    }
 }
 
 #[test]

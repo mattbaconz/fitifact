@@ -64,6 +64,8 @@ $imageNames = @(
     "animated-gif.gif",
     "compatible-jpeg.jpg",
     "crop-grid.png",
+    "display-p3.heic",
+    "iphone-layout.heic",
     "malformed-image.jpg",
     "mismatch-png.png",
     "oversized-pixels.png",
@@ -88,7 +90,7 @@ $imageActual = @(Get-ChildItem -LiteralPath $image -File | Where-Object {
     $_.Extension -in @(".jpg", ".jpeg", ".png", ".heic", ".webp", ".tif", ".tiff", ".bmp", ".gif")
 } | ForEach-Object Name | Sort-Object)
 if (Compare-Object ($imageNames | Sort-Object) $imageActual) {
-    throw "Image fixture directory does not contain exactly the twelve canonical image binaries"
+    throw "Image fixture directory does not contain exactly the fourteen canonical image binaries"
 }
 foreach ($name in $imageNames) {
     $path = Join-Path $image $name
@@ -107,7 +109,7 @@ foreach ($name in $imageNames) {
     Write-Host "$hash  $name ($length bytes)"
 }
 $imageReadme = Get-Content -Raw -LiteralPath (Join-Path $image "README.md")
-foreach ($required in @("2026-08-25", "owned synthetic pixels", "Windows HEIF encoder", "JPEG", "PNG", "WebP", "HEIC", "TIFF", "BMP", "GIF", "malformed", "24-megapixel")) {
+foreach ($required in @("2026-08-25", "owned synthetic pixels", "Windows HEIF encoder", "JPEG", "PNG", "WebP", "HEIC", "TIFF", "BMP", "GIF", "malformed", "25-megapixel")) {
     if (-not $imageReadme.Contains($required)) {
         throw "Image fixture provenance is missing: $required"
     }

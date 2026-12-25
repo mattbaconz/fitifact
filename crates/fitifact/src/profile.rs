@@ -372,6 +372,8 @@ pub fn validate_profile_id(id: &str) -> Result<()> {
     Ok(())
 }
 
+/// A profile file in `FITIFACT_PROFILES`, beside the program, or in a `profiles` folder at or
+/// above the working directory wins; otherwise the profile built into the program is used.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn load_profile(id: &str) -> Result<ConstraintSet> {
     validate_profile_id(id)?;
@@ -383,10 +385,7 @@ pub fn load_profile(id: &str) -> Result<ConstraintSet> {
             return compile_profile_yaml(&text);
         }
     }
-    Err(Error::new(
-        ErrorCode::InputInvalid,
-        format!("profile '{id}' was not found in the local profiles directory"),
-    ))
+    compile_shipped_profile(id)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -431,7 +430,7 @@ pub fn compile_shipped_profile(id: &str) -> Result<ConstraintSet> {
     let text = shipped_profile_yaml(id).ok_or_else(|| {
         Error::new(
             ErrorCode::InputInvalid,
-            format!("profile '{id}' was not found in the local profiles directory"),
+            format!("profile '{id}' was not found among the built-in or local profiles"),
         )
     })?;
     compile_profile_yaml(text)
@@ -524,8 +523,6 @@ fn profile_search_roots() -> Vec<PathBuf> {
             }
         }
     }
-    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    roots.push(manifest.join("../../profiles"));
     roots
 }
 
@@ -713,8 +710,18 @@ constraints:
         );
         assert!(transcription.hard.iter().any(|item| {
             item.field == Field::MediaContainer
-                && item.value.as_text_list() == ["mp3", "mp4", "wav", "webm"]
+                && item.value.as_text_list() == ["flac", "mp3", "mp4", "ogg", "wav", "webm"]
         }));
+    }
+
+    /// OpenAI takes only GIFs that don't move, and `image.format` can't say that.
+    #[test]
+    fn a_moving_gif_does_not_fit_openai_vision() {
+        let gif =
+            crate::image_artifact_from_bytes(None, &crate::sample_animated_gif(8, 8)).unwrap();
+        let fits = |id| crate::check(&gif, &compile_shipped_profile(id).unwrap()).compatible;
+        assert!(!fits("openai/vision"));
+        assert!(fits("anthropic/vision"));
     }
 
     #[test]

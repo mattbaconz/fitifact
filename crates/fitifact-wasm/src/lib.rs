@@ -4,20 +4,19 @@
 //! Destination policy stays in `fitifact`. This crate only translates bytes and JSON across the
 //! WASM boundary. It never constructs a media transform provider or performs network activity.
 
-use std::io::Cursor;
 use std::path::PathBuf;
 
 use fitifact::error::ErrorEnvelope;
 use fitifact::media_fit::{DEFAULT_AUDIO_BPS, reduced_frame_rate};
 use fitifact::plan::{PlanStep, PreservationClaim};
 use fitifact::{
-    Artifact, CapabilityCatalog, ConstraintSet, ExternalOutput, ImageAdaptOptions, NeverCancelled,
-    Plan, StreamHashes, TransformId, ValidationCheck, ValidationStatus, adapt_external,
-    artifact_from_browser_probe, default_catalog, execute_image_adaptation, h264_config_is_sound,
-    image_artifact_from_bytes, parse_image_requirements, plan_image_adaptation,
+    Artifact, CapabilityCatalog, ConstraintSet, DecodedImage, ExternalOutput, ImageAdaptExecution,
+    ImageAdaptOptions, NeverCancelled, Plan, StreamHashes, TransformId, ValidationCheck,
+    ValidationStatus, adapt_external, artifact_from_browser_probe, default_catalog,
+    execute_decoded_image_adaptation, h264_config_is_sound, heic_artifact,
+    image_artifact_from_bytes, open_image, parse_image_requirements, plan_image_adaptation,
     quality_video_bitrate_bps, video_bitrate_ladder,
 };
-use image::{DynamicImage, ImageFormat as EncoderFormat, RgbImage, RgbaImage};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -98,37 +97,90 @@ pub fn validate_bytes(bytes: &[u8], constraints_json: &str) -> String {
 }
 
 pub fn plan_bytes(bytes: &[u8], constraints_json: &str) -> String {
-    let result = parse_constraints(constraints_json).and_then(|constraints| {
-        image_artifact_from_bytes(None, bytes).and_then(|artifact| {
-            let report = fitifact::check(&artifact, &constraints);
-            plan_image_adaptation(&artifact, &constraints).map(|plan| {
-                serde_json::json!({
-                    "schema": "fitifact.web-plan/v1",
-                    "inspection": artifact,
-                    "report": report,
-                    "plan": plan,
-                })
-            })
-        })
-    });
-    match result {
-        Ok(report) => serde_json::to_string(&report).expect("plan report serializes"),
-        Err(error) => json_error(error),
-    }
+    Photo::open(bytes).plan(constraints_json)
 }
 
 pub fn adapt_bytes(bytes: &[u8], constraints_json: &str, options_json: &str) -> AdaptJs {
-    let result = parse_constraints(constraints_json).and_then(|constraints| {
-        let options: ImageAdaptOptions = serde_json::from_str(options_json).map_err(|error| {
-            fitifact::Error::new(
-                fitifact::ErrorCode::InputInvalid,
-                format!("image.options_invalid: invalid adaptation options: {error}"),
+    Photo::open(bytes).adapt(constraints_json, options_json)
+}
+
+/// A picture that stays open, so one decode serves both its plan and its adaptation. One that
+/// cannot be opened says why when it is planned or adapted.
+pub struct Photo(Result<(Artifact, Option<DecodedImage>), fitifact::Error>);
+
+impl Photo {
+    pub fn open(bytes: &[u8]) -> Self {
+        Self(open_image(None, bytes))
+    }
+
+    /// Opens a HEIC file that is `encoded_length` bytes long, from its decoded pixels, the color
+    /// profile they are in, and whether the file holds more pictures than this one.
+    pub fn from_rgba(
+        rgba: Vec<u8>,
+        width: u32,
+        height: u32,
+        encoded_length: u32,
+        icc: Option<Vec<u8>>,
+        extra_pictures: bool,
+    ) -> Self {
+        Self(
+            DecodedImage::from_rgba(rgba, width, height, icc).map(|decoded| {
+                let artifact = heic_artifact(&decoded, u64::from(encoded_length), extra_pictures);
+                (artifact, Some(decoded))
+            }),
+        )
+    }
+
+    /// Whether the picture meets the constraints as it is. One that does may still be impossible to
+    /// plan for, such as an animation.
+    pub fn check(&self, constraints_json: &str) -> String {
+        self.tell(|artifact| {
+            let constraints = parse_constraints(constraints_json)?;
+            let report = fitifact::check(artifact, &constraints);
+            Ok(json!({ "inspection": artifact, "report": report }))
+        })
+    }
+
+    pub fn plan(&self, constraints_json: &str) -> String {
+        self.tell(|artifact| plan_artifact(artifact, constraints_json))
+    }
+
+    fn tell(&self, ask: impl FnOnce(&Artifact) -> Result<Value, fitifact::Error>) -> String {
+        let answer = match &self.0 {
+            Ok((artifact, _)) => ask(artifact),
+            Err(error) => Err(error.clone()),
+        };
+        answer.map_or_else(json_error, |answer| answer.to_string())
+    }
+
+    pub fn adapt(self, constraints_json: &str, options_json: &str) -> AdaptJs {
+        adapt_js(self.0.and_then(|(source, decoded)| {
+            let constraints = parse_constraints(constraints_json)?;
+            let options = parse_options(options_json)?;
+            let plan = plan_image_adaptation(&source, &constraints)?;
+            execute_decoded_image_adaptation(
+                source,
+                decoded,
+                &constraints,
+                &plan,
+                &options,
+                &NeverCancelled,
             )
-        })?;
-        let artifact = image_artifact_from_bytes(None, bytes)?;
-        let plan = plan_image_adaptation(&artifact, &constraints)?;
-        execute_image_adaptation(bytes, &constraints, &plan, &options, &NeverCancelled)
-    });
+        }))
+    }
+}
+
+fn plan_artifact(artifact: &Artifact, constraints_json: &str) -> Result<Value, fitifact::Error> {
+    let constraints = parse_constraints(constraints_json)?;
+    Ok(json!({
+        "schema": "fitifact.web-plan/v1",
+        "inspection": artifact,
+        "report": fitifact::check(artifact, &constraints),
+        "plan": plan_image_adaptation(artifact, &constraints)?,
+    }))
+}
+
+fn adapt_js(result: Result<ImageAdaptExecution, fitifact::Error>) -> AdaptJs {
     match result {
         Ok(mut execution) => AdaptJs {
             output: execution.output.take(),
@@ -141,45 +193,35 @@ pub fn adapt_bytes(bytes: &[u8], constraints_json: &str, options_json: &str) -> 
     }
 }
 
-pub fn adapt_rgba(
-    rgba: &[u8],
-    width: u32,
-    height: u32,
-    constraints_json: &str,
-    options_json: &str,
-) -> AdaptJs {
-    match rgba_as_png(rgba, width, height) {
-        Ok(bytes) => {
-            let mut adapted = adapt_bytes(&bytes, constraints_json, options_json);
-            let compatible = serde_json::from_str::<serde_json::Value>(&adapted.report_json)
-                .ok()
-                .and_then(|report| report.get("status").cloned())
-                .is_some_and(|status| status == "compatible");
-            if compatible && adapted.output.is_none() {
-                adapted.output = Some(bytes);
-            }
-            adapted
-        }
-        Err(error) => AdaptJs {
-            report_json: json_error(error),
-            output: None,
-        },
-    }
+fn parse_options(options_json: &str) -> Result<ImageAdaptOptions, fitifact::Error> {
+    serde_json::from_str(options_json).map_err(|error| {
+        fitifact::Error::new(
+            fitifact::ErrorCode::InputInvalid,
+            format!("image.options_invalid: invalid adaptation options: {error}"),
+        )
+    })
 }
 
-pub fn plan_rgba(rgba: &[u8], width: u32, height: u32, constraints_json: &str) -> RgbaPlanJs {
-    match rgba_as_png(rgba, width, height) {
-        Ok(bytes) => {
-            let report_json = plan_bytes(&bytes, constraints_json);
-            let failed = serde_json::from_str::<serde_json::Value>(&report_json)
-                .ok()
-                .and_then(|report| report.get("schema").cloned())
-                .is_some_and(|schema| schema == "fitifact.error/v1");
-            RgbaPlanJs {
-                report_json,
-                preview: (!failed).then_some(bytes),
-            }
-        }
+/// Plans for a HEIC file that is `encoded_length` bytes long, from its decoded pixels.
+pub fn plan_rgba(
+    rgba: Vec<u8>,
+    width: u32,
+    height: u32,
+    encoded_length: u32,
+    icc: Option<Vec<u8>>,
+    extra_pictures: bool,
+    constraints_json: &str,
+) -> RgbaPlanJs {
+    let planned = DecodedImage::from_rgba(rgba, width, height, icc).and_then(|decoded| {
+        let artifact = heic_artifact(&decoded, u64::from(encoded_length), extra_pictures);
+        let report = plan_artifact(&artifact, constraints_json)?;
+        Ok((report, decoded.into_png()?))
+    });
+    match planned {
+        Ok((report, preview)) => RgbaPlanJs {
+            report_json: report.to_string(),
+            preview: Some(preview),
+        },
         Err(error) => RgbaPlanJs {
             report_json: json_error(error),
             preview: None,
@@ -557,65 +599,6 @@ fn is_sha256(digest: &str) -> bool {
     digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-#[allow(clippy::chunks_exact_to_as_chunks)]
-fn rgba_as_png(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, fitifact::Error> {
-    fitifact::image::enforce_decoded_limit(width, height)?;
-    let expected = usize::try_from(width)
-        .ok()
-        .and_then(|width| {
-            usize::try_from(height)
-                .ok()
-                .and_then(|height| width.checked_mul(height))
-        })
-        .and_then(|pixels| pixels.checked_mul(4))
-        .ok_or_else(|| {
-            fitifact::Error::new(
-                fitifact::ErrorCode::InspectionLimit,
-                "image.rgba_size_overflow: decoded RGBA dimensions exceed the addressable range",
-            )
-        })?;
-    if rgba.len() != expected {
-        return Err(fitifact::Error::new(
-            fitifact::ErrorCode::InputInvalid,
-            format!(
-                "image.rgba_length_mismatch: expected {expected} RGBA bytes, received {}",
-                rgba.len()
-            ),
-        ));
-    }
-    let image = if rgba.chunks_exact(4).all(|pixel| pixel[3] == u8::MAX) {
-        let rgb = rgba
-            .chunks_exact(4)
-            .flat_map(|pixel| pixel[..3].iter().copied())
-            .collect();
-        let pixels = RgbImage::from_raw(width, height, rgb).ok_or_else(|| {
-            fitifact::Error::new(
-                fitifact::ErrorCode::InputInvalid,
-                "image.rgba_invalid: decoded opaque pixels are invalid",
-            )
-        })?;
-        DynamicImage::ImageRgb8(pixels)
-    } else {
-        let pixels = RgbaImage::from_raw(width, height, rgba.to_vec()).ok_or_else(|| {
-            fitifact::Error::new(
-                fitifact::ErrorCode::InputInvalid,
-                "image.rgba_invalid: decoded RGBA pixels are invalid",
-            )
-        })?;
-        DynamicImage::ImageRgba8(pixels)
-    };
-    let mut encoded = Vec::new();
-    image
-        .write_to(&mut Cursor::new(&mut encoded), EncoderFormat::Png)
-        .map_err(|error| {
-            fitifact::Error::new(
-                fitifact::ErrorCode::ExecutionFailed,
-                format!("image.rgba_encode_failed: could not encode decoded pixels: {error}"),
-            )
-        })?;
-    Ok(encoded)
-}
-
 #[cfg(target_arch = "wasm32")]
 mod wasm_exports {
     use super::{AdaptJs as NativeAdapt, RgbaPlanJs as NativeRgbaPlan};
@@ -707,8 +690,25 @@ mod wasm_exports {
     }
 
     #[wasm_bindgen]
-    pub fn plan_rgba(rgba: &[u8], width: u32, height: u32, constraints_json: &str) -> RgbaPlanJs {
-        super::plan_rgba(rgba, width, height, constraints_json).into()
+    pub fn plan_rgba(
+        rgba: Vec<u8>,
+        width: u32,
+        height: u32,
+        encoded_length: u32,
+        icc: Option<Vec<u8>>,
+        extra_pictures: bool,
+        constraints_json: &str,
+    ) -> RgbaPlanJs {
+        super::plan_rgba(
+            rgba,
+            width,
+            height,
+            encoded_length,
+            icc,
+            extra_pictures,
+            constraints_json,
+        )
+        .into()
     }
 
     #[wasm_bindgen]
@@ -744,13 +744,42 @@ mod wasm_exports {
     }
 
     #[wasm_bindgen]
-    pub fn adapt_rgba(
-        rgba: &[u8],
-        width: u32,
-        height: u32,
-        constraints_json: &str,
-        options_json: &str,
-    ) -> AdaptJs {
-        super::adapt_rgba(rgba, width, height, constraints_json, options_json).into()
+    pub struct Photo(super::Photo);
+
+    #[wasm_bindgen]
+    impl Photo {
+        pub fn open(bytes: &[u8]) -> Self {
+            Self(super::Photo::open(bytes))
+        }
+
+        pub fn from_rgba(
+            rgba: Vec<u8>,
+            width: u32,
+            height: u32,
+            encoded_length: u32,
+            icc: Option<Vec<u8>>,
+            extra_pictures: bool,
+        ) -> Self {
+            Self(super::Photo::from_rgba(
+                rgba,
+                width,
+                height,
+                encoded_length,
+                icc,
+                extra_pictures,
+            ))
+        }
+
+        pub fn check(&self, constraints_json: &str) -> String {
+            self.0.check(constraints_json)
+        }
+
+        pub fn plan(&self, constraints_json: &str) -> String {
+            self.0.plan(constraints_json)
+        }
+
+        pub fn adapt(self, constraints_json: &str, options_json: &str) -> AdaptJs {
+            self.0.adapt(constraints_json, options_json).into()
+        }
     }
 }
