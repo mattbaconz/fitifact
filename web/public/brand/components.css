@@ -67,6 +67,12 @@
   background: transparent;
   color: var(--ink);
 }
+@media (forced-colors: active) {
+  /* This mode shows every border, also a transparent one. */
+  .ft-btn-text {
+    border-color: Canvas;
+  }
+}
 .ft-btn-block {
   width: 100%;
 }

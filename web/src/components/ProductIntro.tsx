@@ -1,13 +1,20 @@
 import { DISCORD_CAPS, type DiscordCap } from "../lib/destinations";
+import { CheckPassIcon } from "../icons";
 import { desktopGuideHref } from "../lib/docs-url";
 
 export type SampleScenario = "inspect" | "unchanged" | "format" | "crop";
 
 const RELEASES_URL = "https://github.com/mattbaconz/fitifact/releases";
+const SAMPLE = `${import.meta.env.BASE_URL}samples/too-small-640x480.png`;
+const EXAMPLES: ReadonlyArray<{ scenario: SampleScenario; tag: string; title: string; action: string }> = [
+  { scenario: "unchanged", tag: "PNG = PNG", title: "Leave a good file alone", action: "Try an unchanged file" },
+  { scenario: "format", tag: "PNG → JPEG", title: "Change only what’s needed", action: "Try a format change" },
+  { scenario: "crop", tag: "4:3 → 1:1", title: "You choose the crop", action: "Try a crop" },
+];
 
 export function ProductIntro() {
   return (
-    <div className="intro-copy">
+    <div className="words intro-copy">
       <h1>
         Make your file
         <br className="desktop-break" /> work there.
@@ -31,7 +38,7 @@ export function DiscordIntro({
   onCap: (cap: DiscordCap) => void;
 }) {
   return (
-    <div className="intro-copy">
+    <div className="words intro-copy">
       <h1>Fit a video for Discord</h1>
       <p className="intro-description">
         Drop a clip. Fitifact fits it under your upload limit in this browser,
@@ -74,40 +81,32 @@ export function ProductExamples({
       <h2 id="how-title" className="section-title">
         What changes, and what doesn’t.
       </h2>
-      <div className="row-list">
-        <button
-          disabled={disabled}
-          className="row"
-          onClick={() => onSample("unchanged")}
-        >
-          <span className="row-tag">PNG = PNG</span>
-          <strong className="row-title">Leave a good file alone</strong>
-          <span className="row-action">
-            Try an unchanged file <span aria-hidden="true">→</span>
-          </span>
-        </button>
-        <button
-          disabled={disabled}
-          className="row"
-          onClick={() => onSample("format")}
-        >
-          <span className="row-tag">PNG → JPEG</span>
-          <strong className="row-title">Change only what’s needed</strong>
-          <span className="row-action">
-            Try a format change <span aria-hidden="true">→</span>
-          </span>
-        </button>
-        <button
-          disabled={disabled}
-          className="row"
-          onClick={() => onSample("crop")}
-        >
-          <span className="row-tag">4:3 → 1:1</span>
-          <strong className="row-title">You choose the crop</strong>
-          <span className="row-action">
-            Try a crop <span aria-hidden="true">→</span>
-          </span>
-        </button>
+      <div className="examples">
+        {EXAMPLES.map(({ scenario, tag, title, action }) => (
+          <button
+            key={scenario}
+            type="button"
+            className="example"
+            data-scenario={scenario}
+            disabled={disabled}
+            onClick={() => onSample(scenario)}
+          >
+            <span className="example-photo">
+              <img className="example-glow" src={SAMPLE} alt="" loading="lazy" width={640} height={480} />
+              <img src={SAMPLE} alt="" loading="lazy" width={640} height={480} />
+              {scenario === "unchanged" ? (
+                <span className="example-badge">
+                  <CheckPassIcon />
+                </span>
+              ) : null}
+            </span>
+            <span className="row-tag">{tag}</span>
+            <strong className="row-title">{title}</strong>
+            <span className="row-action">
+              {action} <span aria-hidden="true">→</span>
+            </span>
+          </button>
+        ))}
       </div>
     </section>
   );

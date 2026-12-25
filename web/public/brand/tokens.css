@@ -85,6 +85,7 @@
   --warning: #edc27b;
   --danger: #f3a39a;
   --info: #9cc7e8;
+  --aura: #94e0b3; /* The light around a photo that fits */
   --focus: #b6e8d1;
   --scrim: rgb(0 0 0 / 60%);
   --shadow-overlay: 0 24px 64px rgb(0 0 0 / 45%);
@@ -112,6 +113,7 @@
   --warning: #875810;
   --danger: #a3332a;
   --info: #22587f;
+  --aura: #5cc78f;
   --focus: #276946;
   --scrim: rgb(20 28 23 / 45%);
   --shadow-overlay: 0 24px 64px rgb(32 42 36 / 18%);
@@ -134,6 +136,7 @@
     --warning: #875810;
     --danger: #a3332a;
     --info: #22587f;
+    --aura: #5cc78f;
     --focus: #276946;
     --scrim: rgb(20 28 23 / 45%);
     --shadow-overlay: 0 24px 64px rgb(32 42 36 / 18%);

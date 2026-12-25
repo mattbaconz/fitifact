@@ -7,9 +7,9 @@ const COPY: Record<string, string> = {
   INPUT_INVALID:
     "Fitifact couldn't find a format, size, or dimension rule in that text.",
   INSPECTION_LIMIT:
-    "This image is larger than Fitifact can process in the browser (32 MiB or 24 megapixels).",
+    "This image is larger than Fitifact can process in the browser (32 MiB or 25 megapixels).",
   EXECUTION_LIMIT:
-    "This image is larger than Fitifact can process in the browser (32 MiB or 24 megapixels).",
+    "This image is larger than Fitifact can process in the browser (32 MiB or 25 megapixels).",
   INPUT_UNREADABLE:
     "Fitifact couldn't read this image. The file may be damaged or not the type its name says.",
   UNSUPPORTED_HEIC: "This phone photo (HEIC) can't be decoded in this build.",
