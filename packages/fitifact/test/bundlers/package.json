@@ -1,0 +1,16 @@
+{
+  "name": "fitifact-bundler-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-dropzone": "14.4.1",
+    "vite": "8.4.5",
+    "webpack": "5.114.2"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "extends": "../../web/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "test", "playwright.config.ts"],
+  "exclude": ["test/bundlers"]
+}
