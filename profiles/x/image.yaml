@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: x/image
 name: X image
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -29,12 +29,12 @@ sources:
   - id: src-pictures
     type: official-doc
     url: https://help.x.com/en/using-x/posting-gifs-and-pictures
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Photos up to 5 MB; GIFs up to 5 MB on mobile and 15 MB on the web. X accepts GIF, JPEG, and PNG, not BMP, TIFF, or other formats. This profile keeps 5 MB for every image."
   - id: src-api
     type: official-api
     url: https://docs.x.com/x-api/media/quickstart/best-practices
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Conflict, recorded not resolved: the X API also accepts WEBP images up to 5 MB. This profile follows the Help Center, which governs posting on x.com."
 
 tests:
@@ -42,6 +42,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Formats are now GIF, JPEG, and PNG, as X's Help Center lists; WebP was removed. Added the X API docs as a second source."

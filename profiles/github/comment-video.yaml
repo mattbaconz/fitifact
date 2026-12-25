@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: github/comment-video
 name: GitHub comment video
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -55,12 +55,12 @@ sources:
   - id: src-attach
     type: official-doc
     url: https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files
-    observed_at: 2026-10-17
-    note: "\"10MB for videos uploaded to a repository owned by a user or organization on a free GitHub plan\" (100 MB on paid plans), as .mp4, .mov, or .webm. This profile uses the free-plan ceiling."
+    observed_at: 2026-12-25
+    note: "\"10 MB for videos uploaded to a repository owned by a user or organization\" on a free GitHub plan (100 MB on a paid plan), as .mp4, .mov, or .webm. This profile uses the free-plan ceiling. Playback depends on the browser, and GitHub says \"we recommend using H.264 for greatest compatibility\"."
   - id: src-fitifact-codec
     type: fitifact-rule
-    observed_at: 2026-10-17
-    note: "Fitifact rule: GitHub names containers but no codecs. Fitifact produces H.264 video with AAC audio, the most widely supported browser video format."
+    observed_at: 2026-12-25
+    note: "Fitifact rule: GitHub recommends H.264 but requires no codec, and it names none for sound. Fitifact produces H.264 video with AAC audio, the most widely supported browser video format."
   - id: src-fitifact-picture
     type: fitifact-rule
     observed_at: 2026-10-17
@@ -71,6 +71,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed. Corrected the codec note: GitHub recommends H.264."
   - revision: 2
     date: 2026-10-17
     change: "Accepts MOV and WebM as well as MP4, as GitHub documents. Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the H.264 and AAC requirement as a Fitifact rule, not a GitHub limit."

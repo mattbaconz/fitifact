@@ -3,6 +3,11 @@
     {
       "history": [
         {
+          "change": "Sources re-checked; no limit changed. Marked the MP4 requirement as a Fitifact rule, because Discord's FAQ also names MOV files.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
+        {
           "change": "Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the H.264 and AAC requirement as a Fitifact rule, not a Discord limit.",
           "date": "2026-10-17",
           "revision": 2
@@ -14,18 +19,18 @@
         }
       ],
       "id": "discord/video-upload",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord free video upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
-          "source": "src-attachments",
-          "source_type": "official-doc",
-          "source_url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ",
+          "source": "src-fitifact-codec",
+          "source_type": "fitifact-rule",
+          "source_url": null,
           "value": [
             "mp4"
           ]
@@ -33,7 +38,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -45,7 +50,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -93,7 +98,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -104,15 +109,15 @@
       "sources": [
         {
           "id": "src-attachments",
-          "note": "MP4 embeds when the video is H264, HEVC/H265, or AV1. For non-Nitro accounts the maximum upload is 20 MB (20000000 as published; Discord may enforce 20*1024*1024). Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "note": "The FAQ names MOV and MP4 \"(Video encoded with H264, HEVC/H265, or AV1)\" among common file types. \"For non-Nitro subscribers, the maximum file upload is 20MB.\" Integer is 20000000 as published; Discord may enforce 20*1024*1024. Discord checks the size before it compresses anything. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         },
         {
           "id": "src-fitifact-codec",
-          "note": "Fitifact rule (D-032): encode H.264 video with AAC audio so every Discord client plays it. Discord's FAQ also lists HEVC/H.265 and AV1 in MP4; allowing them is an open owner decision.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule (D-032): MP4 with H.264 video and AAC audio, so every Discord client plays it. Discord's FAQ also names MOV files, and HEVC/H.265 and AV1 video in MP4; allowing HEVC and AV1 is an open owner decision.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         },
@@ -128,6 +133,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed. Marked the MP4 requirement as a Fitifact rule, because Discord's FAQ also names MOV files.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the H.264 and AAC requirement as a Fitifact rule, not a Discord limit.",
           "date": "2026-10-17",
@@ -140,18 +150,18 @@
         }
       ],
       "id": "discord/video-upload-nitro-basic",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord Nitro Basic video upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
-          "source": "src-attachments",
-          "source_type": "official-doc",
-          "source_url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ",
+          "source": "src-fitifact-codec",
+          "source_type": "fitifact-rule",
+          "source_url": null,
           "value": [
             "mp4"
           ]
@@ -159,7 +169,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -171,7 +181,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -219,7 +229,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-nitro",
           "source_type": "official-doc",
@@ -230,22 +240,22 @@
       "sources": [
         {
           "id": "src-attachments",
-          "note": "MP4 embeds when the video is H264, HEVC/H265, or AV1. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "note": "The FAQ names MOV and MP4 \"(Video encoded with H264, HEVC/H265, or AV1)\" among common file types. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         },
         {
           "id": "src-nitro",
           "note": "Nitro Basic: \"Share larger files up to 50 MB\". Integer is 50000000 as published. Boosted-server caps differ; set your own cap in Settings.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/115000435108-What-are-Nitro-Nitro-Basic"
         },
         {
           "id": "src-fitifact-codec",
-          "note": "Fitifact rule (D-032): encode H.264 video with AAC audio so every Discord client plays it. Discord's FAQ also lists HEVC/H.265 and AV1 in MP4; allowing them is an open owner decision.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule (D-032): MP4 with H.264 video and AAC audio, so every Discord client plays it. Discord's FAQ also names MOV files, and HEVC/H.265 and AV1 video in MP4; allowing HEVC and AV1 is an open owner decision.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         },
@@ -261,6 +271,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed. Marked the MP4 requirement as a Fitifact rule, because Discord's FAQ also names MOV files.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Raised the size limit from 500 MB to 1 GB, as Discord's FAQ states. Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the H.264 and AAC requirement as a Fitifact rule, not a Discord limit.",
           "date": "2026-10-17",
@@ -273,18 +288,18 @@
         }
       ],
       "id": "discord/video-upload-nitro",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord Nitro video upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
-          "source": "src-attachments",
-          "source_type": "official-doc",
-          "source_url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ",
+          "source": "src-fitifact-codec",
+          "source_type": "fitifact-rule",
+          "source_url": null,
           "value": [
             "mp4"
           ]
@@ -292,7 +307,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -304,7 +319,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -352,7 +367,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-nitro",
           "source_type": "official-doc",
@@ -363,22 +378,22 @@
       "sources": [
         {
           "id": "src-attachments",
-          "note": "MP4 embeds when the video is H264, HEVC/H265, or AV1. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "note": "The FAQ names MOV and MP4 \"(Video encoded with H264, HEVC/H265, or AV1)\" among common file types. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         },
         {
           "id": "src-nitro",
           "note": "Nitro: \"Share larger files up to 1GB\" (the FAQ says \"up to 1GB\" too). Integer is 1000000000 as published. This profile does not resize, so a large 4K file can still upload.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/115000435108-What-are-Nitro-Nitro-Basic"
         },
         {
           "id": "src-fitifact-codec",
-          "note": "Fitifact rule (D-032): encode H.264 video with AAC audio so every Discord client plays it. Discord's FAQ also lists HEVC/H.265 and AV1 in MP4; allowing them is an open owner decision.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule (D-032): MP4 with H.264 video and AAC audio, so every Discord client plays it. Discord's FAQ also names MOV files, and HEVC/H.265 and AV1 video in MP4; allowing HEVC and AV1 is an open owner decision.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         },
@@ -395,6 +410,11 @@
     {
       "history": [
         {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
+        {
           "change": "Marked the JPEG, PNG, and WebP list as a Fitifact rule, because Discord's FAQ names no image formats. The 20 MB inline limit was re-checked.",
           "date": "2026-10-17",
           "revision": 2
@@ -406,14 +426,14 @@
         }
       ],
       "id": "discord/image-upload",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord free image upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-image",
           "source_type": "fitifact-rule",
@@ -427,7 +447,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -439,14 +459,14 @@
         {
           "id": "src-attachments",
           "note": "\"Any image that is larger than 20MB will be shared as a download instead.\" Integer is 20000000 as published. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         },
         {
           "id": "src-fitifact-image",
-          "note": "Fitifact rule: Discord's FAQ lists no still-image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule: Discord's FAQ names JPEG among common file types, but it gives no list of image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         }
@@ -455,6 +475,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Lowered the size limit from 50 MB to 20 MB, because Discord shares any image over 20 MB as a download on every plan. Marked the format list as a Fitifact rule.",
           "date": "2026-10-17",
@@ -467,14 +492,14 @@
         }
       ],
       "id": "discord/image-upload-nitro-basic",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord Nitro Basic image upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-image",
           "source_type": "fitifact-rule",
@@ -488,7 +513,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -500,14 +525,14 @@
         {
           "id": "src-attachments",
           "note": "\"Any image that is larger than 20MB will be shared as a download instead.\" Integer is 20000000 as published. Nitro raises the file cap, but an image over 20 MB still arrives as a download, so this profile keeps the 20 MB inline ceiling. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         },
         {
           "id": "src-fitifact-image",
-          "note": "Fitifact rule: Discord's FAQ lists no still-image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule: Discord's FAQ names JPEG among common file types, but it gives no list of image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         }
@@ -516,6 +541,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Lowered the size limit from 500 MB to 20 MB, because Discord shares any image over 20 MB as a download on every plan. Marked the format list as a Fitifact rule.",
           "date": "2026-10-17",
@@ -528,14 +558,14 @@
         }
       ],
       "id": "discord/image-upload-nitro",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord Nitro image upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-image",
           "source_type": "fitifact-rule",
@@ -549,7 +579,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -561,14 +591,14 @@
         {
           "id": "src-attachments",
           "note": "\"Any image that is larger than 20MB will be shared as a download instead.\" Integer is 20000000 as published. Nitro raises the file cap, but an image over 20 MB still arrives as a download, so this profile keeps the 20 MB inline ceiling. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         },
         {
           "id": "src-fitifact-image",
-          "note": "Fitifact rule: Discord's FAQ lists no still-image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule: Discord's FAQ names JPEG among common file types, but it gives no list of image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         }
@@ -577,6 +607,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Sources re-checked; no limit changed.",
           "date": "2026-10-17",
@@ -589,14 +624,14 @@
         }
       ],
       "id": "discord/file-upload",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord free file upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -607,8 +642,8 @@
       "sources": [
         {
           "id": "src-attachments",
-          "note": "For non-Nitro accounts the maximum upload is 20 MB (20000000 as published). Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "note": "\"For non-Nitro subscribers, the maximum file upload is 20MB.\" Integer is 20000000 as published. Discord checks the size before it compresses anything. Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         }
@@ -617,6 +652,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Sources re-checked; no limit changed.",
           "date": "2026-10-17",
@@ -629,14 +669,14 @@
         }
       ],
       "id": "discord/file-upload-nitro-basic",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord Nitro Basic file upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -648,7 +688,7 @@
         {
           "id": "src-attachments",
           "note": "\"Nitro Basic offers 50MB.\" Integer is 50000000 as published. Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         }
@@ -657,6 +697,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Raised the size limit from 500 MB to 1 GB, as Discord's FAQ states.",
           "date": "2026-10-17",
@@ -669,14 +714,14 @@
         }
       ],
       "id": "discord/file-upload-nitro",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Discord Nitro file upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attachments",
           "source_type": "official-doc",
@@ -688,7 +733,7 @@
         {
           "id": "src-attachments",
           "note": "\"Nitro offers up to 1GB.\" Integer is 1000000000 as published. Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ"
         }
@@ -697,6 +742,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed. The Google Workspace page has a new address.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Added Google Workspace's sending limits as a second source. The 25 MB limit did not change.",
           "date": "2026-10-17",
@@ -709,14 +759,14 @@
         }
       ],
       "id": "gmail/attachment",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Gmail attachment",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-size",
           "source_type": "official-doc",
@@ -728,22 +778,27 @@
         {
           "id": "src-size",
           "note": "\"For personal Gmail accounts, the limit is 25 MB.\" Over the limit, Gmail removes the attachment and adds a Google Drive link instead. Integer is 25000000 as published.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://support.google.com/mail/answer/6584"
         },
         {
           "id": "src-workspace",
-          "note": "Workspace sending limits (25 MB for Business and Education) apply to message content and attachments before encoding, so base64/MIME growth does not count. Google does not say how personal accounts measure; this profile keeps the raw 25 MB.",
-          "observed_at": "2026-10-17",
+          "note": "Workspace sending limits (25 MB for Business, Education, and Enterprise Standard; up to 50 MB for Enterprise Plus, in the web version only) are \"the limits on the total size of the message content and attachments before encoding\", so base64/MIME growth does not count. Google does not say how personal accounts measure; this profile keeps the raw 25 MB.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
-          "url": "https://support.google.com/a/answer/166852"
+          "url": "https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace"
         }
       ],
       "trust": "documented"
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Formats narrowed to GIF, JPEG, and PNG, the image types GitHub lists for attachments; WebP was removed.",
           "date": "2026-10-17",
@@ -756,14 +811,14 @@
         }
       ],
       "id": "github/comment-image",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "GitHub comment image",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-attach",
           "source_type": "official-doc",
@@ -777,7 +832,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attach",
           "source_type": "official-doc",
@@ -788,8 +843,8 @@
       "sources": [
         {
           "id": "src-attach",
-          "note": "\"10MB for images and gifs\" in issues, pull requests, and comments. Supported image types are PNG, GIF, JPEG, and SVG; Fitifact cannot produce SVG, and WebP is not listed.",
-          "observed_at": "2026-10-17",
+          "note": "\"10 MB for images and gifs\" in issues, pull requests, and comments. Supported image types are PNG, GIF, JPEG, and SVG; Fitifact cannot produce SVG, and WebP is not listed.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files"
         }
@@ -798,6 +853,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 5
+        },
         {
           "change": "Marked the JPEG rule as a Fitifact rule, because WhatsApp's help center names no photo formats. The source is now WhatsApp's media FAQ; the old page shows an unrelated article.",
           "date": "2026-10-20",
@@ -820,14 +880,14 @@
         }
       ],
       "id": "whatsapp/photo",
-      "last_verified": "2026-10-20",
+      "last_verified": "2026-12-25",
       "name": "WhatsApp photo",
-      "revision": 4,
+      "revision": 5,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-20",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-image",
           "source_type": "fitifact-rule",
@@ -841,14 +901,14 @@
         {
           "id": "src-media",
           "note": "WhatsApp's media FAQ lists video formats (3GP, AVI, FLV, MKV, MOV, and MP4), video size limits, and a 2 GB document limit, but no photo format and no photo size limit, so this profile sets no size limit. Photos are sent in Standard or HD quality, and WhatsApp says shared media is usually compressed.",
-          "observed_at": "2026-10-20",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://faq.whatsapp.com/453914586839706"
         },
         {
           "id": "src-fitifact-image",
           "note": "Fitifact rule, not a WhatsApp statement: WhatsApp's help center names no formats for photos sent in a chat. Fitifact sends photos as JPEG, the most widely supported photo format.",
-          "observed_at": "2026-10-20",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         }
@@ -857,6 +917,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Formats are now GIF, JPEG, and PNG, as X's Help Center lists; WebP was removed. Added the X API docs as a second source.",
           "date": "2026-10-17",
@@ -869,14 +934,14 @@
         }
       ],
       "id": "x/image",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "X image",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-pictures",
           "source_type": "official-doc",
@@ -890,7 +955,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-pictures",
           "source_type": "official-doc",
@@ -902,14 +967,14 @@
         {
           "id": "src-pictures",
           "note": "Photos up to 5 MB; GIFs up to 5 MB on mobile and 15 MB on the web. X accepts GIF, JPEG, and PNG, not BMP, TIFF, or other formats. This profile keeps 5 MB for every image.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://help.x.com/en/using-x/posting-gifs-and-pictures"
         },
         {
           "id": "src-api",
           "note": "Conflict, recorded not resolved: the X API also accepts WEBP images up to 5 MB. This profile follows the Help Center, which governs posting on x.com.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-api",
           "url": "https://docs.x.com/x-api/media/quickstart/best-practices"
         }
@@ -918,6 +983,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Added a 24,999-pixel limit on each side, because Slack shows an image inline only when its longest side is under 25,000 pixels.",
           "date": "2026-10-17",
@@ -930,14 +1000,14 @@
         }
       ],
       "id": "slack/file-image",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Slack file image",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-image",
           "source_type": "fitifact-rule",
@@ -952,7 +1022,7 @@
         {
           "field": "image.width",
           "id": "max-width",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-files",
           "source_type": "official-doc",
@@ -962,7 +1032,7 @@
         {
           "field": "image.height",
           "id": "max-height",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-files",
           "source_type": "official-doc",
@@ -972,7 +1042,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-files",
           "source_type": "official-doc",
@@ -983,15 +1053,15 @@
       "sources": [
         {
           "id": "src-files",
-          "note": "\"You can add files up to 1GB in size.\" An image preview \"will only display inline if it's smaller than 25,000 pixels on the longest side, and less than 45 million pixels total\"; Fitifact enforces the edge limit but cannot yet check the pixel total.",
-          "observed_at": "2026-10-17",
+          "note": "\"Members and guests can add files up to 1GB in size.\" An image preview \"will only display inline if it's smaller than 25,000 pixels on the longest side, and less than 45 million pixels total\"; Fitifact enforces the edge limit, and it reads no image over 25 million pixels, so the total always holds.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://slack.com/help/articles/201330736-Add-files-to-Slack"
         },
         {
           "id": "src-fitifact-image",
           "note": "Fitifact rule: Slack lists no image formats. These are common web image formats that browsers preview.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         }
@@ -1000,6 +1070,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the MP4, H.264, and AAC requirement as a Fitifact rule, not a Slack limit.",
           "date": "2026-10-17",
@@ -1012,14 +1087,14 @@
         }
       ],
       "id": "slack/file-video",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Slack file video",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -1031,7 +1106,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -1043,7 +1118,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -1091,7 +1166,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-files",
           "source_type": "official-doc",
@@ -1102,15 +1177,15 @@
       "sources": [
         {
           "id": "src-files",
-          "note": "\"You can add files up to 1GB in size.\"",
-          "observed_at": "2026-10-17",
+          "note": "\"Members and guests can add files up to 1GB in size.\"",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://slack.com/help/articles/201330736-Add-files-to-Slack"
         },
         {
           "id": "src-fitifact-codec",
           "note": "Fitifact rule: Slack documents no playback formats. Fitifact produces MP4 with H.264 video and AAC audio, the most widely supported web video format.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         },
@@ -1128,6 +1203,11 @@
       "history": [
         {
           "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
+        {
+          "change": "Sources re-checked; no limit changed.",
           "date": "2026-10-17",
           "revision": 2
         },
@@ -1138,14 +1218,14 @@
         }
       ],
       "id": "slack/file-upload",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Slack file upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-files",
           "source_type": "official-doc",
@@ -1156,8 +1236,8 @@
       "sources": [
         {
           "id": "src-files",
-          "note": "\"You can add files up to 1GB in size.\" Playback rules are extra and undocumented here.",
-          "observed_at": "2026-10-17",
+          "note": "\"Members and guests can add files up to 1GB in size.\" Playback rules are extra and undocumented here.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://slack.com/help/articles/201330736-Add-files-to-Slack"
         }
@@ -1166,6 +1246,11 @@
     },
     {
       "history": [
+        {
+          "change": "Starter values reviewed; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Sources re-checked; no limit changed.",
           "date": "2026-10-17",
@@ -1178,14 +1263,14 @@
         }
       ],
       "id": "jpeg/photo-upload",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "JPEG photo upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-user",
           "source_type": "user-config",
@@ -1197,7 +1282,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-user",
           "source_type": "user-config",
@@ -1209,7 +1294,7 @@
         {
           "id": "src-user",
           "note": "Common form language is a JPEG under 8 MB. This is a local starter, not a claim about a specific site.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "user-config",
           "url": null
         }
@@ -1218,6 +1303,11 @@
     },
     {
       "history": [
+        {
+          "change": "Starter values reviewed; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Added Fitifact's picture rules (8-bit 4:2:0 SDR).",
           "date": "2026-10-17",
@@ -1230,14 +1320,14 @@
         }
       ],
       "id": "generic/video-upload",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Generic H.264 MP4 video upload",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-user",
           "source_type": "user-config",
@@ -1249,7 +1339,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-user",
           "source_type": "user-config",
@@ -1261,7 +1351,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-user",
           "source_type": "user-config",
@@ -1273,7 +1363,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-user",
           "source_type": "user-config",
@@ -1321,7 +1411,7 @@
         {
           "id": "src-user",
           "note": "Local starter for a typical 25 MB MP4 H.264/AAC upload. Not a claim about a named platform.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "user-config",
           "url": null
         },
@@ -1338,6 +1428,11 @@
     {
       "history": [
         {
+          "change": "Starter values reviewed; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
+        {
           "change": "Sources re-checked; no limit changed.",
           "date": "2026-10-17",
           "revision": 2
@@ -1349,14 +1444,14 @@
         }
       ],
       "id": "generic/web-image",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "Generic web image",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-user",
           "source_type": "user-config",
@@ -1370,7 +1465,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-user",
           "source_type": "user-config",
@@ -1382,7 +1477,7 @@
         {
           "id": "src-user",
           "note": "Local starter for a typical still-image web upload. Not a claim about a named platform.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "user-config",
           "url": null
         }
@@ -1391,6 +1486,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Now follows WhatsApp's media FAQ: MKV, MOV, or MP4 up to 64 MB. Removed the H.264, AAC, and 1280-pixel rules, because WhatsApp re-encodes video itself.",
           "date": "2026-10-17",
@@ -1403,14 +1503,14 @@
         }
       ],
       "id": "whatsapp/video",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "WhatsApp video",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-media",
           "source_type": "official-doc",
@@ -1424,7 +1524,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-media",
           "source_type": "official-doc",
@@ -1436,7 +1536,7 @@
         {
           "id": "src-media",
           "note": "Video formats 3GP, AVI, FLV, MKV, MOV, and MP4 (Fitifact handles MKV, MOV, and MP4). The default video limit is 100 MB up to 720p on fast connections and 64 MB up to 480p on slow ones; this profile uses 64 MB so the file sends on either. WhatsApp re-encodes video itself, so no codec or resolution rule is applied.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://faq.whatsapp.com/453914586839706"
         }
@@ -1445,6 +1545,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Raised the limit from 16 MB to 2 GB: WhatsApp states no separate audio cap, so the documents limit applies.",
           "date": "2026-10-17",
@@ -1457,14 +1562,14 @@
         }
       ],
       "id": "whatsapp/audio",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "WhatsApp audio",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-media",
           "source_type": "official-doc",
@@ -1475,8 +1580,8 @@
       "sources": [
         {
           "id": "src-media",
-          "note": "Documents can be up to 2 GB. The media FAQ states no separate cap for audio files, so this profile uses the documents ceiling. In-chat playback may still refuse some formats.",
-          "observed_at": "2026-10-17",
+          "note": "WhatsApp's media FAQ gives 2 GB for a document and, on phones, for an audio file sent as one. It states no separate cap for audio, so this profile uses 2 GB. In-chat playback may still refuse some formats.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://faq.whatsapp.com/453914586839706"
         }
@@ -1485,6 +1590,11 @@
     },
     {
       "history": [
+        {
+          "change": "Sources re-checked; no limit changed.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
         {
           "change": "Size and dimensions now cite X's Help Center, and codecs and 4:2:0 color cite X's API docs. Added Fitifact's 8-bit SDR rules.",
           "date": "2026-10-17",
@@ -1497,14 +1607,14 @@
         }
       ],
       "id": "x/video",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "X video",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -1516,7 +1626,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-api",
           "source_type": "official-api",
@@ -1528,7 +1638,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-api",
           "source_type": "official-api",
@@ -1540,7 +1650,7 @@
         {
           "field": "media.video.pixel_format",
           "id": "pixel-format",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-api",
           "source_type": "official-api",
@@ -1576,7 +1686,7 @@
         {
           "field": "media.video.width",
           "id": "max-width",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-videos",
           "source_type": "official-doc",
@@ -1586,7 +1696,7 @@
         {
           "field": "media.video.height",
           "id": "max-height",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-videos",
           "source_type": "official-doc",
@@ -1596,7 +1706,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-videos",
           "source_type": "official-doc",
@@ -1608,21 +1718,21 @@
         {
           "id": "src-videos",
           "note": "Without a subscription, videos up to 140 seconds and 512 MB. Web uploads allow up to 1920 x 1200 (and 1200 x 1900), 40 fps, and 25 Mbps. Fitifact does not clip duration and fits portrait video into the landscape box.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://help.x.com/en/using-x/x-videos"
         },
         {
           "id": "src-api",
-          "note": "Video codec H264 High Profile, audio AAC LC, and \"Only YUV 4:2:0 is supported\". Conflict, recorded not resolved: the API limits dimensions to 1280x1024, while the Help Center allows 1920 x 1200 for web uploads; this profile follows the Help Center.",
-          "observed_at": "2026-10-17",
+          "note": "Video codec H264 High Profile, audio AAC LC, and \"Only YUV 4:2:0 is supported\". Conflicts, recorded not resolved: the API limits dimensions to 1280x1024, while the Help Center allows 1920 x 1200 for web uploads; and the API allows 20 minutes by default, while the Help Center gives 140 seconds without a subscription. This profile follows the Help Center and sets no duration rule.",
+          "observed_at": "2026-12-25",
           "type": "official-api",
           "url": "https://docs.x.com/x-api/media/quickstart/best-practices"
         },
         {
           "id": "src-fitifact-codec",
           "note": "Fitifact rule: X's Help Center names no container for web uploads. Fitifact produces MP4, the standard container for H.264/AAC.",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         },
@@ -1639,6 +1749,11 @@
     {
       "history": [
         {
+          "change": "Sources re-checked; no limit changed. Corrected the codec note: GitHub recommends H.264.",
+          "date": "2026-12-25",
+          "revision": 3
+        },
+        {
           "change": "Accepts MOV and WebM as well as MP4, as GitHub documents. Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the H.264 and AAC requirement as a Fitifact rule, not a GitHub limit.",
           "date": "2026-10-17",
           "revision": 2
@@ -1650,14 +1765,14 @@
         }
       ],
       "id": "github/comment-video",
-      "last_verified": "2026-10-17",
+      "last_verified": "2026-12-25",
       "name": "GitHub comment video",
-      "revision": 2,
+      "revision": 3,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-attach",
           "source_type": "official-doc",
@@ -1671,7 +1786,7 @@
         {
           "field": "media.video.codec",
           "id": "video-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -1683,7 +1798,7 @@
         {
           "field": "media.audio.codec",
           "id": "audio-codec",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-fitifact-codec",
           "source_type": "fitifact-rule",
@@ -1731,7 +1846,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-17",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-attach",
           "source_type": "official-doc",
@@ -1742,15 +1857,15 @@
       "sources": [
         {
           "id": "src-attach",
-          "note": "\"10MB for videos uploaded to a repository owned by a user or organization on a free GitHub plan\" (100 MB on paid plans), as .mp4, .mov, or .webm. This profile uses the free-plan ceiling.",
-          "observed_at": "2026-10-17",
+          "note": "\"10 MB for videos uploaded to a repository owned by a user or organization\" on a free GitHub plan (100 MB on a paid plan), as .mp4, .mov, or .webm. This profile uses the free-plan ceiling. Playback depends on the browser, and GitHub says \"we recommend using H.264 for greatest compatibility\".",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files"
         },
         {
           "id": "src-fitifact-codec",
-          "note": "Fitifact rule: GitHub names containers but no codecs. Fitifact produces H.264 video with AAC audio, the most widely supported browser video format.",
-          "observed_at": "2026-10-17",
+          "note": "Fitifact rule: GitHub recommends H.264 but requires no codec, and it names none for sound. Fitifact produces H.264 video with AAC audio, the most widely supported browser video format.",
+          "observed_at": "2026-12-25",
           "type": "fitifact-rule",
           "url": null
         },
@@ -1767,20 +1882,25 @@
     {
       "history": [
         {
+          "change": "Re-checked: the 10 MB limit now covers Claude on Google Cloud too. No limit changed.",
+          "date": "2026-12-25",
+          "revision": 2
+        },
+        {
           "change": "First published.",
           "date": "2026-10-18",
           "revision": 1
         }
       ],
       "id": "anthropic/vision",
-      "last_verified": "2026-10-18",
+      "last_verified": "2026-12-25",
       "name": "Claude API image",
-      "revision": 1,
+      "revision": 2,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1795,7 +1915,7 @@
         {
           "field": "image.width",
           "id": "max-width",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1805,7 +1925,7 @@
         {
           "field": "image.height",
           "id": "max-height",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1815,7 +1935,7 @@
         {
           "field": "file.base64_bytes",
           "id": "base64-bytes",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1826,8 +1946,8 @@
       "sources": [
         {
           "id": "src-vision",
-          "note": "\"10 MB (base64-encoded) when using the Claude API directly.\" The limit is on the base64 text, so the raw file must be about a quarter smaller; Fitifact uses 10000000 characters, the smaller reading of MB. JPEG, PNG, GIF, and WebP; at most 8000x8000 px. A request with more than 20 images lowers every image's limit to 2000 px per side, which this one-image profile does not model.",
-          "observed_at": "2026-10-18",
+          "note": "\"10 MB (base64-encoded) on the Claude API and Claude Models on Google Cloud\"; on Amazon Bedrock it is 5 MB, which anthropic/vision-cloud covers. The limit is on the base64 text, so the raw file must be about a quarter smaller; Fitifact uses 10000000 characters, the smaller reading of MB. JPEG, PNG, GIF, and WebP; at most 8000x8000 px. Of an animation, \"only the first frame is used\". A request with more than 20 images has a stricter limit per image (the docs advise 3,000 px per side), which this one-image profile does not model.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://platform.claude.com/docs/en/build-with-claude/vision"
         }
@@ -1837,20 +1957,25 @@
     {
       "history": [
         {
+          "change": "Now for Amazon Bedrock only: Claude's docs give Claude on Google Cloud the Claude API's 10 MB limit, so use anthropic/vision there.",
+          "date": "2026-12-25",
+          "revision": 2
+        },
+        {
           "change": "First published.",
           "date": "2026-10-18",
           "revision": 1
         }
       ],
       "id": "anthropic/vision-cloud",
-      "last_verified": "2026-10-18",
-      "name": "Claude image on Amazon Bedrock or Google Cloud",
-      "revision": 1,
+      "last_verified": "2026-12-25",
+      "name": "Claude image on Amazon Bedrock",
+      "revision": 2,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1865,7 +1990,7 @@
         {
           "field": "image.width",
           "id": "max-width",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1875,7 +2000,7 @@
         {
           "field": "image.height",
           "id": "max-height",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1885,7 +2010,7 @@
         {
           "field": "file.base64_bytes",
           "id": "base64-bytes",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1896,8 +2021,8 @@
       "sources": [
         {
           "id": "src-vision",
-          "note": "\"5 MB (base64-encoded) on Amazon Bedrock and Google Cloud.\" Fitifact uses 5000000 base64 characters, the smaller reading of MB. JPEG, PNG, GIF, and WebP; at most 8000x8000 px. A request with more than 20 images lowers every image's limit to 2000 px per side, which this one-image profile does not model.",
-          "observed_at": "2026-10-18",
+          "note": "\"5 MB (base64-encoded) on Amazon Bedrock.\" Fitifact uses 5000000 base64 characters, the smaller reading of MB. Claude on Google Cloud has the Claude API's 10 MB limit, so use anthropic/vision there. JPEG, PNG, GIF, and WebP; at most 8000x8000 px. A request with more than 20 images has a stricter limit per image (the docs advise 3,000 px per side), which this one-image profile does not model.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://platform.claude.com/docs/en/build-with-claude/vision"
         }
@@ -1907,20 +2032,25 @@
     {
       "history": [
         {
+          "change": "Removed GIF: OpenAI takes only GIFs that don't move, and Fitifact's rules can't tell a moving one from a still one. No limit changed.",
+          "date": "2026-12-25",
+          "revision": 2
+        },
+        {
           "change": "First published.",
           "date": "2026-10-18",
           "revision": 1
         }
       ],
       "id": "openai/vision",
-      "last_verified": "2026-10-18",
+      "last_verified": "2026-12-25",
       "name": "OpenAI API image",
-      "revision": 1,
+      "revision": 2,
       "rules": [
         {
           "field": "image.format",
           "id": "format",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1928,14 +2058,13 @@
           "value": [
             "jpeg",
             "png",
-            "gif",
             "webp"
           ]
         },
         {
           "field": "file.base64_bytes",
           "id": "base64-bytes",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-vision",
           "source_type": "official-doc",
@@ -1946,8 +2075,8 @@
       "sources": [
         {
           "id": "src-vision",
-          "note": "File types: PNG, JPEG, WEBP, and non-animated GIF; \"Up to 512 MB total payload per request\". The cap covers the whole request, so a base64 image must fit under it with room for the rest. Fitifact keeps only the first frame of an animated GIF, with consent. Pixel limits depend on the model and detail level and are applied by resizing, so this profile does not flatten them.",
-          "observed_at": "2026-10-18",
+          "note": "File types: PNG, JPEG, WEBP, and non-animated GIF. Fitifact's rules can't tell a moving GIF from a still one, so this profile leaves GIF out. The fit tool for AI assistants converts a still GIF and, with consent, keeps only the first frame of a moving one. \"Up to 512 MB total payload per request\" covers the whole request, so a base64 image must fit under it with room for the rest. \"Images that exceed the 30,000-patch limit after processing are rejected\"; that is about 30 megapixels, more than the 25 that Fitifact reads. Other pixel limits depend on the model and detail level and are applied by resizing, so this profile does not flatten them.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://developers.openai.com/api/docs/guides/images-vision"
         }
@@ -1957,27 +2086,34 @@
     {
       "history": [
         {
+          "change": "Added FLAC and OGG, which OpenAI's docs list now. The 25 MB limit did not change.",
+          "date": "2026-12-25",
+          "revision": 2
+        },
+        {
           "change": "First published.",
           "date": "2026-10-18",
           "revision": 1
         }
       ],
       "id": "openai/transcription",
-      "last_verified": "2026-10-18",
+      "last_verified": "2026-12-25",
       "name": "OpenAI API transcription",
-      "revision": 1,
+      "revision": 2,
       "rules": [
         {
           "field": "media.container",
           "id": "container",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "in",
           "source": "src-transcription",
           "source_type": "official-doc",
           "source_url": "https://developers.openai.com/api/docs/guides/speech-to-text",
           "value": [
+            "flac",
             "mp3",
             "mp4",
+            "ogg",
             "wav",
             "webm"
           ]
@@ -1985,7 +2121,7 @@
         {
           "field": "file.bytes",
           "id": "bytes",
-          "observed_at": "2026-10-18",
+          "observed_at": "2026-12-25",
           "op": "lte",
           "source": "src-transcription",
           "source_type": "official-doc",
@@ -1996,8 +2132,8 @@
       "sources": [
         {
           "id": "src-transcription",
-          "note": "\"Files can be up to 25 MB. Supported input formats are mp3, mp4, mpeg, mpga, m4a, wav, and webm.\" Fitifact uses 25000000 bytes, the smaller reading of MB, and reads m4a as MP4 and mpga as MP3. MPEG program streams are not modeled, so Fitifact refuses them rather than guess.",
-          "observed_at": "2026-10-18",
+          "note": "\"Files can be up to 25 MB\", and \"Supported input formats include flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, and webm\". Fitifact uses 25000000 bytes, the smaller reading of MB, and reads m4a as MP4 and mpga as MP3. MPEG program streams are not modeled, so Fitifact refuses them rather than guess. An .opus file counts as OGG here, but the page does not name that extension.",
+          "observed_at": "2026-12-25",
           "type": "official-doc",
           "url": "https://developers.openai.com/api/docs/guides/speech-to-text"
         }

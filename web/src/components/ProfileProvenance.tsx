@@ -33,7 +33,9 @@ export function ProfileProvenance({ profileId }: { profileId: string | null }) {
             <span>{describeRule(rule)}</span>
             <span className="helper">
               {SOURCE_LABEL[rule.source_type ?? ""] ?? "Unrecorded source"}
-              {rule.observed_at ? `, checked ${ageLabel(daysSince(rule.observed_at))}` : ""}
+              {rule.observed_at
+                ? `, ${rule.source_type === "fitifact-rule" ? "recorded" : "checked"} ${ageLabel(daysSince(rule.observed_at))}`
+                : ""}
               {rule.source_url ? (
                 <>
                   {" · "}

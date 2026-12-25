@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: whatsapp/audio
 name: WhatsApp audio
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -25,14 +25,17 @@ sources:
   - id: src-media
     type: official-doc
     url: https://faq.whatsapp.com/453914586839706
-    observed_at: 2026-10-17
-    note: "Documents can be up to 2 GB. The media FAQ states no separate cap for audio files, so this profile uses the documents ceiling. In-chat playback may still refuse some formats."
+    observed_at: 2026-12-25
+    note: "WhatsApp's media FAQ gives 2 GB for a document and, on phones, for an audio file sent as one. It states no separate cap for audio, so this profile uses 2 GB. In-chat playback may still refuse some formats."
 
 tests:
   - fixture: media/compatible-h264-aac.mp4
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Raised the limit from 16 MB to 2 GB: WhatsApp states no separate audio cap, so the documents limit applies."

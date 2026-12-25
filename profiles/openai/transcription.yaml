@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: openai/transcription
 name: OpenAI API transcription
-revision: 1
-last_verified: 2026-10-18
+revision: 2
+last_verified: 2026-12-25
 
 scope:
   kind: api
@@ -13,7 +13,7 @@ constraints:
   - id: container
     field: media.container
     op: in
-    value: [mp3, mp4, wav, webm]
+    value: [flac, mp3, mp4, ogg, wav, webm]
     source: src-transcription
   - id: bytes
     field: file.bytes
@@ -30,14 +30,17 @@ sources:
   - id: src-transcription
     type: official-doc
     url: https://developers.openai.com/api/docs/guides/speech-to-text
-    observed_at: 2026-10-18
-    note: "\"Files can be up to 25 MB. Supported input formats are mp3, mp4, mpeg, mpga, m4a, wav, and webm.\" Fitifact uses 25000000 bytes, the smaller reading of MB, and reads m4a as MP4 and mpga as MP3. MPEG program streams are not modeled, so Fitifact refuses them rather than guess."
+    observed_at: 2026-12-25
+    note: "\"Files can be up to 25 MB\", and \"Supported input formats include flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, and webm\". Fitifact uses 25000000 bytes, the smaller reading of MB, and reads m4a as MP4 and mpga as MP3. MPEG program streams are not modeled, so Fitifact refuses them rather than guess. An .opus file counts as OGG here, but the page does not name that extension."
 
 tests:
   - fixture: media/compatible-h264-aac.mp4
     expect: compatible-or-adapt
 
 history:
+  - revision: 2
+    date: 2026-12-25
+    change: "Added FLAC and OGG, which OpenAI's docs list now. The 25 MB limit did not change."
   - revision: 1
     date: 2026-10-18
     change: "First published."
