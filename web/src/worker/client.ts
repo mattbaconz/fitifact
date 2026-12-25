@@ -72,6 +72,11 @@ export class ImageWorkerClient {
     return this.call<T>({ type: "inspect", file }, [], onProgress);
   }
 
+  /** Judges the photo as it is. A plan can refuse one that already fits, such as an animation. */
+  check<T>(constraintsJson: string) {
+    return this.call<T>({ type: "check", constraintsJson }, []);
+  }
+
   plan<T>(constraintsJson: string, onProgress?: (progress: ProgressUpdate) => void) {
     return this.call<T>({ type: "plan", constraintsJson }, [], onProgress);
   }

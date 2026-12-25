@@ -16,6 +16,9 @@ declare module "*fitifact_wasm.js" {
     rgba: Uint8Array,
     width: number,
     height: number,
+    encodedLength: number,
+    icc: Uint8Array | undefined,
+    extraPictures: boolean,
     constraints: string,
   ): WasmRgbaPlan;
   export interface WasmRgbaPlan {
@@ -24,13 +27,18 @@ declare module "*fitifact_wasm.js" {
     free(): void;
   }
   export function adapt_bytes(bytes: Uint8Array, constraints: string, options: string): WasmAdapt;
-  export function adapt_rgba(
-    rgba: Uint8Array,
-    width: number,
-    height: number,
-    constraints: string,
-    options: string,
-  ): WasmAdapt;
+  export class Photo {
+    static from_rgba(
+      rgba: Uint8Array,
+      width: number,
+      height: number,
+      encodedLength: number,
+      icc: Uint8Array | undefined,
+      extraPictures: boolean,
+    ): Photo;
+    /** Uses the photo up, so there is nothing left to free. */
+    adapt(constraints: string, options: string): WasmAdapt;
+  }
   export interface WasmAdapt {
     report_json: string;
     take_output(): Uint8Array | undefined;

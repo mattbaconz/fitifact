@@ -5,6 +5,7 @@ import {
   familyFromQuery,
   isImageCapableProfile,
   profileForFamily,
+  profileForKind,
   profilePlainSummary,
   resolveProfile,
   sameAsLastTimeCopy,
@@ -12,6 +13,16 @@ import {
 } from "./destinations";
 
 describe("destination catalog", () => {
+  it("keeps the place when the next file is of another kind", () => {
+    expect(profileForKind("discord/image-upload", "nitro", "video")).toBe("discord/video-upload-nitro");
+    expect(profileForKind("discord/video-upload-nitro", "free", "video")).toBe("discord/video-upload-nitro");
+    expect(profileForKind("whatsapp/video", "free", "image")).toBe("whatsapp/photo");
+    expect(profileForKind("slack/file-upload", "free", "image")).toBe("slack/file-image");
+    expect(profileForKind("gmail/attachment", "free", "video")).toBe("gmail/attachment");
+    expect(profileForKind("jpeg/photo-upload", "free", "image")).toBe("jpeg/photo-upload");
+    expect(profileForKind("generic/web-image", "free", "video")).toBeNull();
+    expect(profileForKind("generic/video-upload", "free", "image")).toBeNull();
+  });
   it("maps Discord cap and file kind onto shipped profile ids", () => {
     expect(profileForFamily("discord", "free", "video")).toBe("discord/video-upload");
     expect(profileForFamily("discord", "nitro-basic", "video")).toBe(

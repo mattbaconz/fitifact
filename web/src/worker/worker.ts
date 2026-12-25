@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-import type { Artifact, ErrorReport, ImageKind, InspectReport } from "../types";
+import type { Artifact, CompatibilityReport, ErrorReport, ImageKind, InspectReport } from "../types";
 import type { MediaPlanReport } from "../lib/desktop-engine";
 import { browserVideoRefusal, UNREADABLE_FILE } from "../lib/error-copy";
 import type * as WasmEngine from "../wasm/fitifact_wasm.js";
@@ -17,7 +17,7 @@ import { StaleConstraints, withMatchingConstraints } from "./snapshot";
 type Engine = typeof WasmEngine;
 type StoredSource =
   | { kind: "bytes"; value: Uint8Array; generation: number; encodedLength: number; maxEncodedBytes: number; constraintsSnapshot: string | null }
-  | { kind: "rgba"; value: Uint8Array; width: number; height: number; generation: number; encodedLength: number; maxEncodedBytes: number; constraintsSnapshot: string | null };
+  | { kind: "rgba"; value: Uint8Array; width: number; height: number; icc?: Uint8Array; extraPictures: boolean; generation: number; encodedLength: number; maxEncodedBytes: number; constraintsSnapshot: string | null };
 interface ImageLimits {
   schema: "fitifact.image-limits/v1";
   max_encoded_bytes: number;
@@ -223,6 +223,8 @@ async function inspect(request: Extract<WorkerRequest, { type: "inspect" }>) {
         value: decoded.rgba,
         width: decoded.width,
         height: decoded.height,
+        icc: decoded.icc,
+        extraPictures: decoded.extraPictures,
         generation,
         encodedLength: bytes.byteLength,
         maxEncodedBytes: limits.max_encoded_bytes,
@@ -258,6 +260,31 @@ async function inspect(request: Extract<WorkerRequest, { type: "inspect" }>) {
   }
 }
 
+async function check(id: number, constraintsJson: string): Promise<CompatibilityReport> {
+  const generation = sourceGeneration;
+  const selected = requireCurrent(generation);
+  const wasm = await engine(id);
+  requireCurrent(generation);
+  return enterSourceWasm(selected, () => {
+    if (selected.kind === "bytes") {
+      return parseReport<CompatibilityReport>(wasm.validate_bytes(selected.value, constraintsJson));
+    }
+    const photo = wasm.Photo.from_rgba(
+      selected.value,
+      selected.width,
+      selected.height,
+      selected.encodedLength,
+      selected.icc,
+      selected.extraPictures,
+    );
+    try {
+      return parseReport<{ report: CompatibilityReport }>(photo.check(constraintsJson)).report;
+    } finally {
+      photo.free();
+    }
+  });
+}
+
 async function plan(
   id: number,
   constraintsJson: string,
@@ -284,7 +311,7 @@ async function plan(
     return { report, constraintsSnapshot };
   }
   const result = enterSourceWasm(selected, () => wasm.plan_rgba(
-    selected.value, selected.width, selected.height, constraintsSnapshot,
+    selected.value, selected.width, selected.height, selected.encodedLength, selected.icc, selected.extraPictures, constraintsSnapshot,
   ));
   try {
     const report = parseReport(result.report_json);
@@ -317,13 +344,14 @@ async function adapt(request: Extract<WorkerRequest, { type: "adapt" }>) {
   const result =
     selected.kind === "bytes"
       ? enterSourceWasm(selected, () => wasm.adapt_bytes(selected.value, constraintsSnapshot, options))
-      : enterSourceWasm(selected, () => wasm.adapt_rgba(
+      : enterSourceWasm(selected, () => wasm.Photo.from_rgba(
           selected.value,
           selected.width,
           selected.height,
-          constraintsSnapshot,
-          options,
-        ));
+          selected.encodedLength,
+          selected.icc,
+          selected.extraPictures,
+        ).adapt(constraintsSnapshot, options));
   try {
     const report = parseReport(result.report_json);
     requireCurrent(generation);
@@ -520,6 +548,8 @@ scope.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {
         const result = await inspect(request);
         const transfers = result.preview ? [result.preview] : [];
         post({ id: request.id, type: "result", ...result }, transfers);
+      } else if (request.type === "check") {
+        post({ id: request.id, type: "result", report: await check(request.id, request.constraintsJson) });
       } else if (request.type === "plan") {
         const result = await plan(request.id, request.constraintsJson);
         const transfers = result.preview ? [result.preview] : [];

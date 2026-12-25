@@ -179,6 +179,13 @@ export function profileForFamily(
   }
 }
 
+/** The same place for another kind of file: Discord has other rules for a video than for a photo. */
+export function profileForKind(id: string, cap: DiscordCap, kind: FileKind): string | null {
+  const family = familyForProfile(id);
+  const made = id.includes("video") ? "video" : /image|photo/.test(id) ? "image" : /audio|file/.test(id) ? "audio" : kind;
+  return !family || made === kind ? id : profileForFamily(family, cap, kind);
+}
+
 export function resolveProfile(
   setup: { families: readonly DestinationFamily[]; discordCap: DiscordCap },
   kind: FileKind,

@@ -255,6 +255,29 @@ test("with Save-Data on, the video tools load only for a video", async ({ page, 
   expect(videoTools(requested)).toBe(true);
 });
 
+test("a video after a photo keeps its place, or asks where it goes", async ({ page }) => {
+  const file = page.locator("input[type=file]");
+  const photo = path.resolve("../fixtures/image/compatible-jpeg.jpg");
+  const clip = path.join(media, "compatible-h264-aac.mp4");
+  const place = page.locator(".requirements-disclosure > summary");
+  const chips = page.locator(".destination-card .destination-chips");
+  await page.goto("/");
+  await file.setInputFiles(photo);
+  await chips.getByRole("button", { name: /Discord/ }).click();
+  await expect(place).toHaveText(/^Discord\s*JPG or PNG or WebP/);
+  await file.setInputFiles(clip);
+  await expect(place).toHaveText(/^Discord\s*Discord free video/);
+  await expect(page.getByRole("heading", { name: "Already compatible. Nothing changed." })).toBeVisible();
+  await file.setInputFiles(photo);
+  await expect(place).toHaveText(/^Discord\s*JPG or PNG or WebP/);
+  await place.click();
+  await chips.getByRole("button", { name: /Web image/ }).click();
+  await expect(place).toHaveText(/^Web image/);
+  await file.setInputFiles(clip);
+  await expect(page.getByRole("heading", { name: "Where does it need to work?" })).toBeVisible();
+  await expect(chips.getByRole("button", { name: /Web image/ })).toBeDisabled();
+});
+
 test("a file dropped offline before the tools load says the device is offline", async ({ page, context, browserName }) => {
   test.skip(browserName === "webkit", WEBKIT_OFFLINE);
   await saveData(page);

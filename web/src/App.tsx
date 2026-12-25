@@ -1,7 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FileSummary } from "./components/FileSummary";
-import { HeroShader } from "./components/HeroShader";
-import { ProcessRail } from "./components/ProcessRail";
 import {
   DesktopDownload,
   DiscordIntro,
@@ -10,21 +7,19 @@ import {
   ProductProof,
 } from "./components/ProductIntro";
 import { RequirementsPanel } from "./components/RequirementsPanel";
-import { ResultPanel, StatusIcon } from "./components/ResultPanel";
+import { ResultPanel } from "./components/ResultPanel";
 import { SettingsDrawer } from "./components/SettingsDrawer";
 import { SetupDialog } from "./components/SetupDialog";
-import { BrandMark, DropIcon, MenuIcon } from "./icons";
-import {
-  desktopGuideHref,
-  needsDesktopHandoff,
-  publicDocsHref,
-} from "./lib/docs-url";
+import { moodOf, Stage, type View } from "./components/Stage";
+import { BrandMark, MenuIcon } from "./icons";
+import { FAMILY_LABEL, profilePlainSummary } from "./lib/destinations";
+import { desktopGuideHref, publicDocsHref } from "./lib/docs-url";
 import { summarizeTarget } from "./lib/target-summary";
 import { SetupSheet } from "./SetupSheet";
-import { RejectBlock, useFitifactSession } from "./useFitifactSession";
+import { useFitifactSession } from "./useFitifactSession";
 
 // A destination page ships its guide as static HTML after #root, so it is readable
-// before the app boots; the app moves that node into place below the hero.
+// before the app boots; the app moves that node into place below the scene.
 const DISCORD_PAGE = document.documentElement.dataset.for === "discord";
 const pageGuide = document.getElementById("page-guide");
 
@@ -46,27 +41,14 @@ export function App() {
     setSidebarOpen,
     notice,
     setNotice,
-    dragging,
     state,
-    tone,
-    inspectingName,
-    onDropKey,
     setDragging,
     onDrop,
     desktop,
-    chooseDesktopFile,
-    chooseLabel,
-    fileInputRef,
-    accept,
-    inspectFile,
     useSampleImage,
-    statusTitle,
-    progress,
-    mediaPath,
-    cancel,
-    lastRejected,
-    error,
     target,
+    desktopTarget,
+    activeFamily,
     setupOpen,
     setSetupOpen,
     setup,
@@ -75,20 +57,22 @@ export function App() {
     commitSetup,
     refreshDoctor,
   } = session;
-  const [mobile, setMobile] = useState(
-    () => window.matchMedia("(max-width: 760px)").matches,
-  );
+  const mood = moodOf(session);
+  const [view, setView] = useState<View>("after");
+  // Once a destination is set, its form folds to one line, unless the person opened it.
   const [expanded, setExpanded] = useState(false);
+  const chosen = Boolean(target || desktopTarget);
+  const open = expanded || !chosen;
+  const form = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 760px)");
-    const change = () => setMobile(query.matches);
-    change();
-    query.addEventListener("change", change);
-    return () => query.removeEventListener("change", change);
-  }, []);
-  useEffect(() => {
-    setExpanded(false);
+    // A result folds the form. Losing one doesn't: that's what an edit in the open form does.
+    if (resultReady) setExpanded(false);
+    setView("after");
   }, [resultReady]);
+  useLayoutEffect(() => {
+    // The button that was pressed folds away, so the line takes the focus.
+    if (!open && form.current?.contains(document.activeElement)) form.current.querySelector("summary")?.focus({ preventScroll: true });
+  }, [open]);
   useEffect(() => {
     if (showWork) {
       window.scrollTo({ top: 0 });
@@ -100,7 +84,8 @@ export function App() {
     const frame = requestAnimationFrame(() => {
       const heading = document.getElementById("status-title");
       heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: "start", behavior: "instant" });
+      // The photo stays in view where there is room for all three.
+      for (const part of [document.querySelector(".result-actions"), heading]) part?.scrollIntoView({ block: "nearest", behavior: "instant" });
     });
     return () => cancelAnimationFrame(frame);
   }, [state]);
@@ -109,7 +94,18 @@ export function App() {
     focusPasteOverride();
   }
   return (
-    <div className={`app-shell ${showWork ? "has-file" : "is-idle"}`}>
+    <div
+      className={`app-shell ${showWork ? "has-file" : "is-idle"}`}
+      // A file can be dropped anywhere on the page.
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (state !== "processing" && !desktop) setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={onDrop}
+    >
       <a className="skip-link" href="#top">
         Skip to workspace
       </a>
@@ -161,145 +157,60 @@ export function App() {
         </div>
       ) : null}
       <main id="top" tabIndex={-1} inert={sidebarOpen}>
-        {!showWork ? (
-          <>
-            <div className="hero">
-            {desktop ? null : <HeroShader />}
-            <section className="landing-workspace">
-              {DISCORD_PAGE ? (
-                <DiscordIntro
-                  cap={setup.discordCap}
-                  onCap={(discordCap) => commitSetup({ ...setup, discordCap })}
-                />
-              ) : (
-                <ProductIntro />
-              )}
-              <div className="drop-canvas">
-                {state === "processing" ? (
-                  <div
-                    className="ft-card inspect-card"
-                    role="status"
-                    aria-labelledby="inspect-title"
-                    // A file dropped while inspecting is ignored, never opened by the browser.
-                    onDragOver={(event) => event.preventDefault()}
-                    onDrop={(event) => event.preventDefault()}
-                  >
-                    <span className="inspect-pulse" aria-hidden="true" />
-                    <p className="ft-eyebrow">On this device</p>
-                    <h2 id="inspect-title" className="status-title">
-                      {inspectingName
-                        ? `Inspecting ${inspectingName}`
-                        : "Inspecting your file"}
-                    </h2>
-                    <p>{progress?.stage ?? "Reading the file locally"}</p>
-                    <progress aria-label="Processing file" />
-                    {!mediaPath ? (
-                      <button
-                        type="button"
-                        className="ft-btn ft-btn-secondary"
-                        onClick={() => void cancel()}
-                      >
-                        Cancel processing
-                      </button>
-                    ) : null}
-                  </div>
-                ) : (
-                <div
-                  className={`drop-zone drop-zone-hero ${dragging ? "is-dragging" : ""}`}
-                  aria-label="Drop a file"
-                  tabIndex={0}
-                  onKeyDown={onDropKey}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setDragging(true);
-                  }}
-                  onDragLeave={() => setDragging(false)}
-                  onDrop={onDrop}
-                >
-                  <DropIcon className="drop-glyph" />
-                  <p>Drop a file</p>
-                  <p id="image-help">
-                    {desktop
-                      ? "Photos, video, and audio · JPEG PNG WebP HEIC TIFF BMP GIF · MP4 MOV WebM MKV · MP3 WAV FLAC M4A"
-                      : "Photos and video · JPEG PNG WebP HEIC TIFF BMP GIF · MP4 MOV WebM MKV · photos up to 32 MiB or 24 megapixels"}
-                  </p>
-                  {desktop ? (
-                    <button
-                      className="ft-btn button-label"
-                      type="button"
-                      onClick={() => void chooseDesktopFile()}
-                    >
-                      {chooseLabel}
-                    </button>
-                  ) : (
-                    <label className="ft-btn button-label" htmlFor="image-file">
-                      {chooseLabel}
-                    </label>
-                  )}
-                  <input
-                    hidden={desktop}
-                    id="image-file"
-                    ref={fileInputRef}
-                    className="visually-hidden"
-                    type="file"
-                    accept={accept}
-                    aria-describedby="image-help"
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.item(0);
-                      if (file) void inspectFile(file);
-                      event.currentTarget.value = "";
+        <div className="scene" data-mood={mood} data-file={showWork || undefined}>
+          {showWork ? null : DISCORD_PAGE ? (
+            <DiscordIntro
+              cap={setup.discordCap}
+              onCap={(discordCap) => commitSetup({ ...setup, discordCap })}
+            />
+          ) : (
+            <ProductIntro />
+          )}
+          {/* It stays in its place in the tree, so that the frame can grow into the photo. */}
+          <Stage session={session} mood={mood} view={view} />
+          {showWork ? (
+            <div className="words">
+              <h1 className="visually-hidden">Adapt a file</h1>
+              <div className="requirements-column">
+                <details ref={form} className="requirements-disclosure" open={open}>
+                  <summary
+                    hidden={!chosen}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setExpanded(!open);
                     }}
-                  />
-                </div>
-                )}
-
-                <button
-                  className="ft-btn ft-btn-text drop-sample"
-                  type="button"
-                  onClick={() => void useSampleImage()}
-                  disabled={state === "processing"}
-                >
-                  <span>Try a sample image</span>{" "}
-                  <span aria-hidden="true">↗</span>
-                </button>
-                <p className="browser-capability">
-                  {desktop ? (
-                    "Photos, video, and audio. All on this computer."
-                  ) : (
-                    <>
-                      Photos and video in this browser.{" "}
-                      <a href={desktopGuideHref()}>
-                        Audio and HDR video on desktop.
-                      </a>
-                    </>
-                  )}
-                </p>
-                <div className="idle-status" role="status" aria-live="polite">
-                  {state !== "idle" && state !== "processing" ? (
-                    <div className={`ft-card idle-result tone-${tone}`}>
-                      <div className="status-head">
-                        <StatusIcon tone={tone} />
-                        <h2 className="status-title">{statusTitle}</h2>
-                      </div>
-                      {lastRejected ? (
-                        <RejectBlock
-                          name={lastRejected.name}
-                          message={lastRejected.message}
-                          offerDesktop={
-                            !desktop && needsDesktopHandoff(lastRejected.message)
-                          }
-                        />
-                      ) : error ? (
-                        <p className="ft-notice ft-tone-danger error-copy">
-                          {error.message}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
+                  >
+                    <strong>{activeFamily ? FAMILY_LABEL[activeFamily] : "Your requirements"}</strong>
+                    <span className="fold-rules target-summary">
+                      {target
+                        ? summarizeTarget(target)
+                        : desktopTarget?.profile
+                          ? profilePlainSummary(desktopTarget.profile, setup.discordCap)
+                          : desktopTarget && "Custom media constraints"}
+                    </span>
+                    <span className="fold-action">{open ? "Close" : "Change"}</span>
+                  </summary>
+                  {/* It never folds under the hands of someone who is typing. */}
+                  <div onInput={() => setExpanded(true)}>
+                    <RequirementsPanel
+                      session={session}
+                      changeRequirements={changeRequirements}
+                      fold={() => setExpanded(false)}
+                    />
+                  </div>
+                </details>
               </div>
-            </section>
+              <ResultPanel
+                session={session}
+                changeRequirements={changeRequirements}
+                view={view}
+                setView={setView}
+              />
             </div>
+          ) : null}
+        </div>
+        {showWork ? null : (
+          <>
             {DISCORD_PAGE ? (
               <PageGuide />
             ) : (
@@ -315,48 +226,6 @@ export function App() {
               </>
             )}
           </>
-        ) : (
-          <div className="work-surface">
-            <div className="workspace-heading">
-              <h1>Adapt a file</h1>
-              <p className="local-note">On this device · original preserved</p>
-            </div>
-            <FileSummary session={session} />
-
-            <ProcessRail
-              state={state}
-              stage={progress?.stage}
-              hasFile={showWork}
-            />
-            <div className="workspace-columns">
-              <div className="requirements-column">
-                <details
-                  className="requirements-disclosure"
-                  open={!mobile || !resultReady || expanded}
-                >
-                  <summary onClick={(event) => {
-                    event.preventDefault();
-                    if (mobile && resultReady) setExpanded((open) => !open);
-                  }}>
-                    Current requirements
-                    <span>
-                      {target ? summarizeTarget(target) : "Destination rules"}
-                    </span>
-                  </summary>
-                  <RequirementsPanel
-                    session={session}
-                    changeRequirements={changeRequirements}
-                  />
-                </details>
-              </div>
-              <div className="result-column">
-                <ResultPanel
-                  session={session}
-                  changeRequirements={changeRequirements}
-                />
-              </div>
-            </div>
-          </div>
         )}
       </main>
       <footer className="site-footer" inert={sidebarOpen}>

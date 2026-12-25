@@ -1,19 +1,20 @@
 import { ProfileProvenance } from "./ProfileProvenance";
 import { SavedTargets } from "../components/SavedTargets";
+import { PlanIcon } from "../icons";
 import {
   familyForProfile,
   profileForFamily,
-  profilePlainSummary,
 } from "../lib/destinations";
-import { summarizeTarget } from "../lib/target-summary";
 import type { FitifactSession } from "../useFitifactSession";
 import { CHIP_ICONS } from "../useFitifactSession";
 export function RequirementsPanel({
   session,
   changeRequirements,
+  fold,
 }: {
   session: FitifactSession;
   changeRequirements: () => void;
+  fold: () => void;
 }) {
   const {
     targetMode,
@@ -48,7 +49,7 @@ export function RequirementsPanel({
   } = session;
   return (
     <section
-      className="card destination-card"
+      className="destination-card"
       aria-labelledby="destination-title"
     >
       <h2 id="destination-title">Where does it need to work?</h2>
@@ -104,7 +105,10 @@ export function RequirementsPanel({
                   className={`destination-chip${selected ? " is-selected" : ""}`}
                   disabled={state === "processing" || chipLocked}
                   aria-pressed={selected}
-                  onClick={() => void applyDestination(chip.family)}
+                  onClick={() => {
+                    fold();
+                    void applyDestination(chip.family);
+                  }}
                 >
                   <span className="destination-chip-label">
                     <Icon />
@@ -120,6 +124,20 @@ export function RequirementsPanel({
                 </button>
               );
             })}
+            <button
+              type="button"
+              className="destination-chip"
+              disabled={state === "processing"}
+              onClick={changeRequirements}
+            >
+              <span className="destination-chip-label">
+                <PlanIcon />
+                Somewhere else
+              </span>
+              <span className="destination-chip-sub">
+                Paste its rules or its error
+              </span>
+            </button>
           </div>
           {usingCopy ? <p className="empty-copy">{usingCopy}</p> : null}
 
@@ -141,11 +159,16 @@ export function RequirementsPanel({
               : null
           }
           disabled={state === "processing"}
-          onApply={(saved) => void applySaved(saved)}
+          onApply={(saved) => {
+            fold();
+            void applySaved(saved);
+          }}
         />
       ) : (
         <section className="override-card" aria-labelledby="requirements-title">
-          <h3 id="requirements-title">Use your own requirements</h3>
+          <h3 id="requirements-title" className="visually-hidden">
+            Use your own requirements
+          </h3>
           <label htmlFor="requirements">
             Rejection message or requirements
           </label>
@@ -158,11 +181,7 @@ export function RequirementsPanel({
             onChange={(event) => editRequirements(event.target.value)}
             disabled={state === "processing"}
           />
-          {understood ? (
-            <div className="ft-notice" role="note">
-              {understood}
-            </div>
-          ) : null}
+          {understood ? <p role="note">{understood}</p> : null}
           {leftover ? <p className="leftover-copy">{leftover}</p> : null}
 
           {parsing ? (
@@ -170,16 +189,18 @@ export function RequirementsPanel({
               Reading requirements…
             </p>
           ) : null}
-          <p className="helper">
-            For example: JPEG, max 2 MB, exactly 600 × 600. You can also paste
-            an upload rejection.
-          </p>
+          {requirements.trim() ? null : (
+            <p className="helper">
+              For example: JPEG, max 2 MB, exactly 600 × 600. You can also paste
+              an upload rejection.
+            </p>
+          )}
         </section>
       )}
       {target ? (
         <div className="confirmed-target">
           <div className="target-heading">
-            <h3>Current requirements</h3>
+            {activeFamily ? <ProfileProvenance profileId={activeProfile} /> : null}
             <button
               className="ft-btn ft-btn-text"
               onClick={() => setEditingTarget((open) => !open)}
@@ -188,13 +209,6 @@ export function RequirementsPanel({
               {editingTarget ? "Hide editor" : "Edit requirements"}
             </button>
           </div>
-          <p className="target-summary">{summarizeTarget(target)}</p>
-          <p className="helper">
-            {activeFamily
-              ? "From a destination profile. Verify the limits for your account."
-              : "From the requirements you supplied."}
-          </p>
-          {activeFamily ? <ProfileProvenance profileId={activeProfile} /> : null}
           {editingTarget ? (
             <div className="target-form">
               <fieldset
@@ -378,14 +392,7 @@ export function RequirementsPanel({
           ) : null}
         </div>
       ) : desktopTarget ? (
-        <>
-          <p className="target-summary">
-            {desktopTarget.profile
-              ? profilePlainSummary(desktopTarget.profile, setup.discordCap)
-              : "Custom media constraints"}
-          </p>
-          <ProfileProvenance profileId={desktopTarget.profile ?? null} />
-        </>
+        <ProfileProvenance profileId={desktopTarget.profile ?? null} />
       ) : null}
     </section>
   );

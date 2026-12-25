@@ -107,7 +107,8 @@ test("refusal", async ({ page }, testInfo) => {
   await page.locator("input[type=file]").setInputFiles({ name: "clip.mp4", mimeType: "video/mp4", buffer: mp4 });
   await capture(page, testInfo, "refusal-input", page.getByRole("heading", { name: "Fitifact can't adapt this file" }));
   await page.getByRole("button", { name: "Try a sample image" }).first().click();
-  await pasteRequirements(page, "PNG, max 1 KB");
+  // The smallest PNG there can be has 67 bytes.
+  await pasteRequirements(page, "PNG, max 60 bytes");
   await page.getByRole("button", { name: "Adapt and download" }).click();
   await capture(page, testInfo, "refusal", page.getByRole("heading", { name: "Cannot satisfy these requirements" }));
   await expect(page.getByText("Lossless PNG cannot meet the size limit.")).toBeVisible();

@@ -11,10 +11,39 @@ async function openEditor(page: Page) {
   if (await edit.count()) await edit.click();
 }
 
+// Each page's HTML holds a copy of the app's first screen. This fails when one changes without the other.
+for (const address of ["/", "/discord/"]) {
+  test(`nothing moves when the app starts at ${address}`, async ({ page }) => {
+    const measure = () =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        const names = [".wordmark", "h1", ".intro-description", ".local-note", ".frame", ".drop-glyph", ".button-label", ".drop-sample", ".formats"];
+        return names.flatMap((name) => {
+          const part = document.querySelector(`#root ${name}`);
+          if (!part) return [];
+          const { x, y, width, height } = part.getBoundingClientRect();
+          const words = name === ".frame" ? "" : part.textContent!.replace(/\s+/g, " ").trim();
+          return [{ name, words, box: [x, y, width, height] }];
+        });
+      });
+    await page.route("**/*.js", (route) => route.abort());
+    await page.goto(address);
+    const painted = await measure();
+    await page.unroute("**/*.js");
+    await page.reload();
+    await expect(page.locator(".drop-zone-hero")).toBeVisible();
+    const app = await measure();
+    expect(app.map(({ name, words }) => `${name}: ${words}`)).toEqual(painted.map(({ name, words }) => `${name}: ${words}`));
+    for (const [index, { name, box }] of app.entries())
+      for (const [side, value] of box.entries())
+        expect(Math.abs(value - painted[index].box[side]), `${name} moved`).toBeLessThanOrEqual(1);
+  });
+}
+
 test("drop zone is visible on first paint without a requirements placeholder", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Make your file work there." })).toBeVisible();
-  await expect(page.getByText(/Photos and video ·.*photos up to 32 MiB or 24 megapixels/)).toBeVisible();
+  await expect(page.getByText(/Photos and video ·.*photos up to 32 MiB or 25 megapixels/)).toBeVisible();
   await expect(page.locator(".drop-zone")).toBeInViewport();
   await expect(page.getByRole("button", { name: "Try a sample image" }).first()).toBeVisible();
   await expect(page.getByRole("contentinfo")).toContainText("Local · nothing is uploaded");
@@ -167,7 +196,7 @@ test("requirements and target edits immediately invalidate stale contracts", asy
   await dropImage(page, "compatible-jpeg.jpg");
   await pasteRequirements(page, "JPEG, max 2 MB");
   await expect(page.getByRole("link", { name: "Use original" })).toBeVisible();
-  await page.getByRole("button", { name: "Change requirements", exact: true }).click();
+  await page.getByRole("button", { name: "Destination still said no? Paste the new message." }).click();
   await page.getByLabel("Rejection message or requirements").fill("JPEG, exactly 12.5 x 4");
   await expect(page.locator(".download-button")).toHaveCount(0);
   await expect(page.locator(".checklist")).toHaveCount(0);
@@ -295,6 +324,8 @@ test("saved targets can be named, renamed, removed, restored, and reloaded", asy
   await page.getByRole("button", { name: "Undo removal" }).click();
   await page.reload();
   await dropImage(page, "mismatch-png.png");
+  // The remembered requirements stand on one line until someone opens them.
+  await page.locator(".requirements-disclosure > summary").click();
   await page.getByRole("button", { name: "Saved targets", exact: true }).click();
   await page.getByRole("button", { name: "Portfolio photo", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Minimum changes ready" })).toBeVisible();
@@ -391,7 +422,7 @@ test("remembered requirement text is the text behind the remembered target", asy
   await page.reload();
   await dropImage(page, "compatible-jpeg.jpg");
   await expect(page.getByRole("link", { name: "Use original" })).toBeVisible();
-  await page.getByRole("button", { name: "Change requirements", exact: true }).click();
+  await page.getByRole("button", { name: "Destination still said no? Paste the new message." }).click();
   await expect(page.getByLabel("Rejection message or requirements")).toHaveValue("JPEG, max 2 MB");
 });
 
