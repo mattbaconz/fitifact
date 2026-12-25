@@ -10,7 +10,7 @@ Cargo workspace member. Build it from this directory.
 ## Requirements
 
 - Node.js and the workspace `web/` UI (`npm ci` in `web/`)
-- Rust toolchain
+- Rust 1.90 or newer
 - Tauri 2 CLI (this package pins `@tauri-apps/cli`)
 
 `npm run sidecar` downloads the pinned FFmpeg build named in

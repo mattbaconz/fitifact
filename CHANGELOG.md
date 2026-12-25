@@ -81,6 +81,9 @@ All notable changes to Fitifact are documented here.
   encode that reaches one says so instead of failing with only an exit code.
 - Building from source needs Rust 1.88 or newer (was 1.85), the oldest that
   `image` 0.25.10 supports.
+- The desktop app uses Tauri 2.12 (was 2.11), so building it needs Rust 1.90 or
+  newer. With Tauri 2.11, a build by Rust 1.100 left FFmpeg out of the folder
+  that the app is built into.
 - Photos of up to 25 megapixels open (was 24), so the 24-megapixel photos that
   recent iPhones take fit: they have slightly more than 24 million pixels
   (D-049).
