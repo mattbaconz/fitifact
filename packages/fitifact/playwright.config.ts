@@ -8,6 +8,8 @@ export default defineConfig({
   forbidOnly: CI,
   fullyParallel: true,
   workers: CI ? 2 : 4,
+  // Some tests change three large photos in a row, which takes Firefox over 30 seconds on GitHub's machines.
+  timeout: 120_000,
   use: { baseURL: "http://127.0.0.1:4174", trace: "retain-on-failure" },
   projects: [
     // Outside CI this uses the Chrome that is already installed. The other two need
