@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: anthropic/vision
 name: Claude API image
-revision: 1
-last_verified: 2026-10-18
+revision: 2
+last_verified: 2026-12-25
 
 scope:
   kind: api
@@ -39,14 +39,17 @@ sources:
   - id: src-vision
     type: official-doc
     url: https://platform.claude.com/docs/en/build-with-claude/vision
-    observed_at: 2026-10-18
-    note: "\"10 MB (base64-encoded) when using the Claude API directly.\" The limit is on the base64 text, so the raw file must be about a quarter smaller; Fitifact uses 10000000 characters, the smaller reading of MB. JPEG, PNG, GIF, and WebP; at most 8000x8000 px. A request with more than 20 images lowers every image's limit to 2000 px per side, which this one-image profile does not model."
+    observed_at: 2026-12-25
+    note: "\"10 MB (base64-encoded) on the Claude API and Claude Models on Google Cloud\"; on Amazon Bedrock it is 5 MB, which anthropic/vision-cloud covers. The limit is on the base64 text, so the raw file must be about a quarter smaller; Fitifact uses 10000000 characters, the smaller reading of MB. JPEG, PNG, GIF, and WebP; at most 8000x8000 px. Of an animation, \"only the first frame is used\". A request with more than 20 images has a stricter limit per image (the docs advise 3,000 px per side), which this one-image profile does not model."
 
 tests:
   - fixture: image/compatible-jpeg.jpg
     expect: compatible-or-adapt
 
 history:
+  - revision: 2
+    date: 2026-12-25
+    change: "Re-checked: the 10 MB limit now covers Claude on Google Cloud too. No limit changed."
   - revision: 1
     date: 2026-10-18
     change: "First published."

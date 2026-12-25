@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: slack/file-video
 name: Slack file video
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -55,11 +55,11 @@ sources:
   - id: src-files
     type: official-doc
     url: https://slack.com/help/articles/201330736-Add-files-to-Slack
-    observed_at: 2026-10-17
-    note: "\"You can add files up to 1GB in size.\""
+    observed_at: 2026-12-25
+    note: "\"Members and guests can add files up to 1GB in size.\""
   - id: src-fitifact-codec
     type: fitifact-rule
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Fitifact rule: Slack documents no playback formats. Fitifact produces MP4 with H.264 video and AAC audio, the most widely supported web video format."
   - id: src-fitifact-picture
     type: fitifact-rule
@@ -71,6 +71,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the MP4, H.264, and AAC requirement as a Fitifact rule, not a Slack limit."

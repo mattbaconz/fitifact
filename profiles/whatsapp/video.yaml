@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: whatsapp/video
 name: WhatsApp video
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -30,7 +30,7 @@ sources:
   - id: src-media
     type: official-doc
     url: https://faq.whatsapp.com/453914586839706
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Video formats 3GP, AVI, FLV, MKV, MOV, and MP4 (Fitifact handles MKV, MOV, and MP4). The default video limit is 100 MB up to 720p on fast connections and 64 MB up to 480p on slow ones; this profile uses 64 MB so the file sends on either. WhatsApp re-encodes video itself, so no codec or resolution rule is applied."
 
 tests:
@@ -38,6 +38,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Now follows WhatsApp's media FAQ: MKV, MOV, or MP4 up to 64 MB. Removed the H.264, AAC, and 1280-pixel rules, because WhatsApp re-encodes video itself."

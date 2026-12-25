@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: whatsapp/photo
 name: WhatsApp photo
-revision: 4
-last_verified: 2026-10-20
+revision: 5
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -24,11 +24,11 @@ sources:
   - id: src-media
     type: official-doc
     url: https://faq.whatsapp.com/453914586839706
-    observed_at: 2026-10-20
+    observed_at: 2026-12-25
     note: "WhatsApp's media FAQ lists video formats (3GP, AVI, FLV, MKV, MOV, and MP4), video size limits, and a 2 GB document limit, but no photo format and no photo size limit, so this profile sets no size limit. Photos are sent in Standard or HD quality, and WhatsApp says shared media is usually compressed."
   - id: src-fitifact-image
     type: fitifact-rule
-    observed_at: 2026-10-20
+    observed_at: 2026-12-25
     note: "Fitifact rule, not a WhatsApp statement: WhatsApp's help center names no formats for photos sent in a chat. Fitifact sends photos as JPEG, the most widely supported photo format."
 
 tests:
@@ -36,6 +36,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 5
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 4
     date: 2026-10-20
     change: "Marked the JPEG rule as a Fitifact rule, because WhatsApp's help center names no photo formats. The source is now WhatsApp's media FAQ; the old page shows an unrelated article."

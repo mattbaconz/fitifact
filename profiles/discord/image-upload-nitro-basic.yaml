@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: discord/image-upload-nitro-basic
 name: Discord Nitro Basic image upload
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -30,18 +30,21 @@ sources:
   - id: src-attachments
     type: official-doc
     url: https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "\"Any image that is larger than 20MB will be shared as a download instead.\" Integer is 20000000 as published. Nitro raises the file cap, but an image over 20 MB still arrives as a download, so this profile keeps the 20 MB inline ceiling. Discord says it is experimenting with upload limits, so some accounts see larger caps."
   - id: src-fitifact-image
     type: fitifact-rule
-    observed_at: 2026-10-17
-    note: "Fitifact rule: Discord's FAQ lists no still-image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules."
+    observed_at: 2026-12-25
+    note: "Fitifact rule: Discord's FAQ names JPEG among common file types, but it gives no list of image formats. Output is limited to JPEG, PNG, and WebP, the still formats Fitifact can produce. Not emoji, sticker, or avatar rules."
 
 tests:
   - fixture: image/compatible-jpeg.jpg
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Lowered the size limit from 50 MB to 20 MB, because Discord shares any image over 20 MB as a download on every plan. Marked the format list as a Fitifact rule."

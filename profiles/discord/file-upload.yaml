@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: discord/file-upload
 name: Discord free file upload
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -26,14 +26,17 @@ sources:
   - id: src-attachments
     type: official-doc
     url: https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ
-    observed_at: 2026-10-17
-    note: "For non-Nitro accounts the maximum upload is 20 MB (20000000 as published). Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps."
+    observed_at: 2026-12-25
+    note: "\"For non-Nitro subscribers, the maximum file upload is 20MB.\" Integer is 20000000 as published. Discord checks the size before it compresses anything. Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps."
 
 tests:
   - fixture: media/compatible-h264-aac.mp4
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Sources re-checked; no limit changed."

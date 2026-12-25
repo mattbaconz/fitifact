@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: generic/video-upload
 name: Generic H.264 MP4 video upload
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -54,7 +54,7 @@ preferences:
 sources:
   - id: src-user
     type: user-config
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: Local starter for a typical 25 MB MP4 H.264/AAC upload. Not a claim about a named platform.
   - id: src-fitifact-picture
     type: fitifact-rule
@@ -66,6 +66,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Starter values reviewed; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Added Fitifact's picture rules (8-bit 4:2:0 SDR)."

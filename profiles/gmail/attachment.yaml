@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: gmail/attachment
 name: Gmail attachment
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: email-attachment
@@ -25,19 +25,22 @@ sources:
   - id: src-size
     type: official-doc
     url: https://support.google.com/mail/answer/6584
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "\"For personal Gmail accounts, the limit is 25 MB.\" Over the limit, Gmail removes the attachment and adds a Google Drive link instead. Integer is 25000000 as published."
   - id: src-workspace
     type: official-doc
-    url: https://support.google.com/a/answer/166852
-    observed_at: 2026-10-17
-    note: "Workspace sending limits (25 MB for Business and Education) apply to message content and attachments before encoding, so base64/MIME growth does not count. Google does not say how personal accounts measure; this profile keeps the raw 25 MB."
+    url: https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace
+    observed_at: 2026-12-25
+    note: "Workspace sending limits (25 MB for Business, Education, and Enterprise Standard; up to 50 MB for Enterprise Plus, in the web version only) are \"the limits on the total size of the message content and attachments before encoding\", so base64/MIME growth does not count. Google does not say how personal accounts measure; this profile keeps the raw 25 MB."
 
 tests:
   - fixture: media/compatible-h264-aac.mp4
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed. The Google Workspace page has a new address."
   - revision: 2
     date: 2026-10-17
     change: "Added Google Workspace's sending limits as a second source. The 25 MB limit did not change."
