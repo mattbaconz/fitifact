@@ -1,0 +1,797 @@
+/* The panel and popup: Fitifact's tokens and ft- components, around one photo and its light. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  /* The most room that the photo gets. Its light and the words below it follow. */
+  --tall: 136px;
+  --wide: 240px;
+  /* The room above and below it, down to the headline. */
+  --around: 84px;
+}
+
+:root.short {
+  --tall: 84px;
+}
+
+:root:has(.window:not([hidden])) {
+  --tall: 180px;
+  --wide: 320px;
+}
+
+:root.short:has(.window:not([hidden])) {
+  --tall: 128px;
+}
+
+/* The page sets the frame's height a moment after the card changes, and no scroll bar should flash by then. */
+html {
+  background: var(--panel);
+  scrollbar-width: none;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+}
+
+.sheet {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  text-align: center;
+}
+
+/* The card's edge. In a page it belongs to the frame, which can be taller than the card for a moment. */
+.framed body::after,
+.page .sheet::after {
+  content: "";
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.page .sheet::after {
+  position: absolute;
+}
+
+/* The light. The mask keeps it calm behind the words, which have to stay readable on any photo. */
+.aura {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(var(--tall) + var(--around) + 130px);
+  opacity: 0;
+  mask-image: linear-gradient(
+    rgb(0 0 0 / 0.42) 40px,
+    #000 84px,
+    #000 calc(var(--tall) + var(--around) - 38px),
+    rgb(0 0 0 / 0.4) calc(var(--tall) + var(--around) + 4px),
+    transparent
+  );
+  color: var(--aura);
+  pointer-events: none;
+  transition: opacity 600ms var(--ease);
+}
+
+.aura[data-ready],
+.aura[data-plain] {
+  opacity: 1;
+}
+
+/* Where the shader can't run. */
+.aura[data-plain] {
+  background: radial-gradient(
+    closest-side at 50% calc(var(--tall) / 2 + 56px),
+    color-mix(in srgb, var(--success) 45%, transparent),
+    color-mix(in srgb, var(--success) 14%, transparent) 60%,
+    transparent
+  );
+}
+
+[data-mood="stuck"] .aura[data-plain] {
+  filter: grayscale(1);
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 8px 20px 0;
+  font-size: var(--text-xs);
+}
+
+.bar img {
+  display: block;
+}
+
+.hero {
+  display: grid;
+  place-items: center;
+  height: calc(var(--tall) + var(--around));
+  padding: 56px 0 28px;
+}
+
+.photo {
+  position: relative;
+  transition: scale 500ms var(--ease);
+}
+
+[data-mood="works"] .photo {
+  scale: 0.95;
+}
+
+.pictures {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pictures canvas,
+.tile {
+  display: block;
+  max-width: min(var(--wide), calc(100vw - 80px));
+  max-height: var(--tall);
+  border-radius: 14px;
+  outline: 1px solid rgb(255 255 255 / 0.16);
+  outline-offset: -1px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.32);
+}
+
+/* Several photos stand in a row, up to three of them. */
+.pictures :nth-child(n):not(:only-child) {
+  width: min(96px, var(--tall), calc((100vw - 96px) / 3));
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.pictures[data-more]::after {
+  content: attr(data-more);
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.66);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  outline-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  transition: scale 300ms var(--ease);
+}
+
+.pictures:not(:empty) + .tile {
+  display: none;
+}
+
+.tile img {
+  display: block;
+  width: 46%;
+}
+
+/* A ring around the photo closes as the work goes on, and stays closed once it fits. */
+.trace {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: stroke-dashoffset 400ms var(--ease), opacity 300ms var(--ease);
+}
+
+.trace rect {
+  width: 100%;
+  height: 100%;
+  rx: 19px;
+}
+
+.trace[aria-hidden="false"],
+[data-mood="fits"] .trace {
+  opacity: 1;
+}
+
+.badge {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  color: var(--panel);
+  box-shadow: 0 0 0 3px var(--panel);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  scale: 0;
+}
+
+[data-mood="fits"] .badge,
+[data-mood="stuck"] .badge {
+  scale: 1;
+  transition: scale 380ms cubic-bezier(0.3, 1.5, 0.5, 1) 200ms;
+}
+
+[data-mood="stuck"] .badge {
+  background: var(--warning);
+}
+
+/* The crop is a slider that lies over the photo. Its thumb is the part that stays. */
+.window {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: none;
+  appearance: none;
+  cursor: grab;
+}
+
+.window.down {
+  writing-mode: vertical-lr;
+}
+
+.window::-webkit-slider-runnable-track {
+  block-size: 100%;
+}
+
+.window::-webkit-slider-thumb {
+  inline-size: var(--kept);
+  block-size: 100%;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.62);
+  appearance: none;
+}
+
+.window:active {
+  cursor: grabbing;
+}
+
+.window:disabled {
+  cursor: default;
+}
+
+.window:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.status {
+  display: grid;
+  gap: 10px;
+  padding: 0 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+/* Beside the mark, and right after the headline for who listens. */
+.name {
+  position: absolute;
+  top: 8px;
+  right: 20px;
+  max-width: calc(100% - 128px);
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 44px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts,
+.detail,
+.warning,
+.ground p {
+  margin: 0;
+}
+
+.facts,
+.pairs {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.pairs,
+.list,
+.boxes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pairs {
+  display: grid;
+  gap: var(--space-1) 10px;
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+}
+
+.pairs li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.pairs li > :first-child {
+  text-align: right;
+}
+
+.pairs li > :last-child {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.list {
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: var(--text-sm);
+  scrollbar-width: thin;
+}
+
+.list li {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: 7px 0;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.list li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list li > :last-child {
+  flex: none;
+  max-width: 66%;
+  color: var(--muted);
+  text-align: right;
+}
+
+.detail {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-wrap: balance;
+}
+
+.choose,
+#rule {
+  display: grid;
+  gap: var(--space-3);
+  padding: 20px 20px 0;
+}
+
+.choose {
+  padding-bottom: var(--space-3);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.field .ft-field {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.warning {
+  color: var(--warning);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+/* The row of buttons, which stays in view, must not cover these. */
+.warning,
+.ft-field,
+.edit {
+  scroll-margin-bottom: 130px;
+}
+
+.warning::before {
+  content: "!" / "";
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+  color: var(--panel);
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+}
+
+/* On a window too short for the card, what it asks stays in view while the rest scrolls. */
+.actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 1fr 1fr;
+  padding: 20px 20px 6px;
+  background: linear-gradient(transparent, var(--panel) 16px);
+}
+
+.actions:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.actions .ft-btn,
+.choose .ft-btn {
+  display: block;
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.ft-btn {
+  line-height: 46px;
+}
+
+.quiet {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+/* The transition is only for the pointer. Without it, a background would linger when the buttons change places. */
+.quiet:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+/* A quiet action on its own gets the whole row. */
+.quiet:only-child,
+.videos .quiet,
+#original[hidden] + .quiet,
+#original:has(+ [hidden]) {
+  grid-column: 1 / -1;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+
+.quiet:focus-visible,
+.edit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Where the rule comes from. */
+.ground {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  padding: 8px 24px 20px;
+  color: var(--subtle);
+  font-size: var(--text-xs);
+  text-wrap: balance;
+}
+
+.ground dl,
+.ground dd {
+  margin: 0;
+}
+
+.ground dt,
+.ground dd {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+
+.ground dd {
+  color: var(--muted);
+}
+
+.ground .row {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.ground .row .ft-field {
+  min-height: 36px;
+  padding-block: 0;
+  font-size: var(--text-xs);
+}
+
+.edit {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.row:has(> [hidden]) {
+  display: none;
+}
+
+/* Easier to hit than its few letters. */
+.edit::before {
+  content: "";
+  position: absolute;
+  inset: -12px -14px;
+}
+
+/* The tab the popup opens: the same card, on the page's background. */
+.page,
+.page body {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.page body {
+  display: grid;
+  place-items: start center;
+  padding: 10vh var(--space-4) var(--space-8);
+}
+
+.page .sheet {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.24);
+}
+
+.drop .tile {
+  scale: 1.12;
+}
+
+:root:has(.popup) {
+  --tall: 88px;
+  --around: 48px;
+}
+
+.popup {
+  width: 320px;
+}
+
+/* Chrome shows at most 600 pixels of a popup. A page with several upload boxes makes it scroll. */
+html:has(.popup) {
+  scrollbar-width: thin;
+}
+
+.popup .hero {
+  padding: 28px 0 20px;
+}
+
+.popup .tile {
+  width: 80px;
+  height: 80px;
+  transition: filter 400ms var(--ease);
+}
+
+.popup.off .tile {
+  filter: grayscale(1);
+}
+
+.popup .bar {
+  justify-content: flex-end;
+}
+
+.switch {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.switch::before,
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  border-radius: var(--radius-pill);
+  translate: 0 -50%;
+}
+
+.switch::before {
+  width: 40px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+}
+
+.switch::after {
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  background: var(--muted);
+  transition: translate 200ms var(--ease), background-color 200ms var(--ease);
+}
+
+.switch[aria-checked="true"]::before {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.switch[aria-checked="true"]::after {
+  background: var(--panel);
+  translate: 16px -50%;
+}
+
+.switch:focus-visible {
+  border-radius: var(--radius-pill);
+  outline: 2px solid var(--focus);
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: 20px 16px 0;
+  text-align: left;
+}
+
+.boxes li {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.box-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quote {
+  margin: 2px 0 0;
+  color: var(--subtle);
+  font-size: var(--text-xs);
+}
+
+.does {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-top: 10px;
+}
+
+.does .ft-btn {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  border-radius: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.does .edit {
+  min-height: 24px;
+  font-size: var(--text-sm);
+}
+
+.videos {
+  display: grid;
+  gap: 10px;
+  padding: 16px 16px 6px;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.row .ft-field {
+  width: auto;
+  border-radius: 10px;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 340px) {
+  .facts,
+  .pairs {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .aura {
+    display: none;
+  }
+}
