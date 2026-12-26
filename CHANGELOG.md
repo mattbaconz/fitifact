@@ -130,6 +130,7 @@ All notable changes to Fitifact are documented here.
   no longer taken for an animation because of four letters inside it.
 - A camera raw file is refused. Some were turned into a copy of the small
   thumbnail inside them.
+- The documentation's browser tab shows Fitifact's icon. Its address was wrong.
 - A plan that turns a PNG into a JPEG says that metadata is removed, and every
   image plan says when colors made for gray or for print are read as sRGB.
 - A changed photo keeps its colors. A photo with its own color profile, such as
