@@ -130,6 +130,31 @@ All notable changes to Fitifact are documented here.
   no longer taken for an animation because of four letters inside it.
 - A camera raw file is refused. Some were turned into a copy of the small
   thumbnail inside them.
+- The README and the docs link the Windows installer on its release page. They
+  still said that only CLI archives were published.
+- A photo that already fits has a **Use original** button, whatever its format.
+  For a HEIC, GIF, BMP, or TIFF, the web app said that the file fits, but offered
+  no file.
+- An iPhone photo (HEIC) in the web app is judged as the file you chose. It was
+  judged as its decoded copy, a PNG several times as large, so a photo within the
+  limit could be shrunk or refused.
+- When a picture had to get smaller to fit a size limit, the result says
+  "Resized to" with the new size. It listed only the removed metadata before. The
+  plan for a PNG or WebP says that the picture gets smaller, not "Reduce quality".
+- Requirements that name no format, such as Gmail's, read "Any format" in the one
+  line they fold to. They read "JPG or PNG", although every format passed.
+- Discord's default 20 MB limit is labelled as the free account's. It said "the
+  cap you set" before anyone had set one.
+- **Retry** is gone beside rules that Fitifact couldn't use, such as "PNG, WebP
+  not supported". It read the same file again, which can't help.
+- Making a picture smaller to fit a size limit no longer ends in "Validation
+  failed" when its shape doesn't divide into whole pixels.
+- The CLI's `--for` works in a downloaded build. The rules were read only from a
+  `profiles` folder that the release archives don't contain, so every named
+  destination failed.
+- The CLI and the web app use `serde_json` 1.0.157, for RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650, and RUSTSEC-2026-0659, and no longer the yanked `serde`
+  1.0.229.
 - The documentation's browser tab shows Fitifact's icon. Its address was wrong.
 - A plan that turns a PNG into a JPEG says that metadata is removed, and every
   image plan says when colors made for gray or for print are read as sRGB.

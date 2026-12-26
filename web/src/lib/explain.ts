@@ -272,7 +272,12 @@ export function describeKept(plan: PlanReport | null, extra: string[] = []): str
   return kept;
 }
 
-export function describeActions(plan: PlanReport, completed = false): string[] {
+/** `output` is the finished file: fitting a size limit can shrink a picture below the planned size. */
+export function describeActions(
+  plan: PlanReport,
+  completed = false,
+  output?: { width?: number | null; height?: number | null } | null,
+): string[] {
   if (plan.report.compatible && plan.plan.noop) return ["Nothing. This file already fits."];
   const actions: string[] = [];
   if (plan.plan.source_format !== plan.plan.target.format) {
@@ -284,15 +289,19 @@ export function describeActions(plan: PlanReport, completed = false): string[] {
   if (plan.plan.target.first_frame?.required) {
     actions.push(completed ? "Kept the first frame or page with your approval" : "Keep only the first frame or page. Extra frames are discarded");
   }
-  if (plan.plan.source_width !== plan.plan.target.width || plan.plan.source_height !== plan.plan.target.height) {
-    actions.push(`${completed ? "Resized" : "Resize"} to ${plan.plan.target.width}×${plan.plan.target.height}`);
+  const width = (completed && output?.width) || plan.plan.target.width;
+  const height = (completed && output?.height) || plan.plan.target.height;
+  if (plan.plan.source_width !== width || plan.plan.source_height !== height) {
+    actions.push(`${completed ? "Resized" : "Resize"} to ${width}×${height}`);
   }
   const sizeFails = plan.report.checks.some((check) => check.field === "file.bytes" && check.result === "fail");
   if (!completed && sizeFails && plan.plan.target.max_bytes && (plan.plan.target.quality_warnings.length || plan.plan.target.proportional_reduction_allowed)) {
+    // PNG and WebP are written lossless, so only fewer pixels make them smaller.
+    const what = plan.plan.target.format === "jpeg" ? "Reduce quality" : "Make the picture smaller";
     actions.push(
       plan.plan.target.min_bytes
-        ? "Reduce quality only as much as required to land inside the size range"
-        : "Reduce quality only as much as required to stay under the size limit",
+        ? `${what} only as much as required to land inside the size range`
+        : `${what} only as much as required to stay under the size limit`,
     );
   }
   if (

@@ -245,6 +245,56 @@ test("approved HEIC fixture decodes and validates through the real worker", asyn
   await expectRealDownload(page, download, "image/jpeg", [0xff, 0xd8, 0xff]);
 });
 
+test("a HEIC is judged as the chosen file, not as a decoded copy", async ({ page }) => {
+  test.skip(process.env.FITIFACT_HEIC_APPROVED === "false", "decoder-free build");
+  await page.goto("/");
+  await dropImage(page, "synthetic-single.heic");
+  await pasteRequirements(page, "Accepted file types: JPG, PNG. Maximum file size: 5 MB.");
+  await expect(page.getByRole("heading", { name: "Minimum changes ready" })).toBeVisible();
+  await expect(page.locator(".checklist tbody tr.fail")).toContainText("HEIC");
+  await expectRealDownload(page, page.getByRole("button", { name: "Adapt and download" }), "image/jpeg", JPEG);
+  await expect(page.getByRole("heading", { name: "Adapted and verified" })).toBeVisible();
+});
+
+test("a photo that already fits goes back as it came, whatever its format", async ({ page }) => {
+  const names = ["still-gif.gif", "still-tiff.tiff", "still-bmp.bmp"];
+  if (process.env.FITIFACT_HEIC_APPROVED !== "false") names.push("synthetic-single.heic");
+  await page.goto("/");
+  for (const name of names) {
+    await dropImage(page, name);
+    await expect(page.locator(".file-row")).toContainText(name);
+    // The next files keep the rules of the first.
+    if (name === names[0]) await pasteRequirements(page, "max 2 MB");
+    await expect(page.getByRole("heading", { name: "Already compatible. Nothing changed." })).toBeVisible();
+    await expect(page.locator(".target-summary")).toHaveText("Any format · ≤2.00 MB");
+    const original = page.getByRole("link", { name: "Use original" });
+    await expect(original).toHaveAttribute("download", name);
+    const [download] = await Promise.all([page.waitForEvent("download"), original.click()]);
+    const saved = await readFile((await download.path())!);
+    expect(saved.equals(await readFile(path.join(fixtures, name)))).toBe(true);
+  }
+});
+
+test("a PNG that had to shrink says its new size", async ({ page }) => {
+  await page.goto("/");
+  await dropImage(page, "transparent-png.png");
+  await pasteRequirements(page, "PNG, max 2 KB");
+  await expect(page.getByText("Make the picture smaller only as much as required")).toBeVisible();
+  await page.getByRole("button", { name: "Adapt and download" }).click();
+  await expect(page.getByRole("heading", { name: "Adapted and verified" })).toBeVisible();
+  await expect(page.getByText(/^Resized to \d+×\d+$/)).toBeVisible();
+});
+
+test("rules that can't be used ask for new ones, without a Retry that can't help", async ({ page }) => {
+  await page.goto("/");
+  await dropImage(page, "compatible-jpeg.jpg");
+  await page.getByRole("button", { name: "Custom", exact: true }).click();
+  await page.getByLabel("Rejection message or requirements").fill("PNG, WebP not supported");
+  await expect(page.locator(".error-copy")).toContainText("Write the formats you can send");
+  await expect(page.getByRole("button", { name: "Change requirements" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+});
+
 test("still WebP adapts to JPEG", async ({ page }) => {
   await page.goto("/");
   await dropImage(page, "still-webp.webp");
@@ -463,7 +513,7 @@ test("a Discord destination chip adapts a JPEG under the documented image cap", 
   await page.goto("/");
   await dropImage(page, "compatible-jpeg.jpg");
   await page.locator(".destination-chips").getByRole("button", { name: /Discord/ }).click();
-  await expect(page.getByText("Using Discord free upload (the cap you set).")).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByText("Using Discord free upload.")).toBeAttached({ timeout: 30_000 });
   await expect(page.locator(".file-row")).toBeVisible();
   await expect(page.locator(".target-summary")).toContainText(/20(\.00)?\s*MB/i);
   await expect(page.getByRole("heading", { name: /Already compatible. Nothing changed.|Minimum changes ready/ })).toBeVisible();
@@ -504,6 +554,10 @@ test("docs explain photos, desktop, and no-op without leaving the site", async (
   await expect(page.getByRole("link", { name: /Open Fitifact/ }).first()).toHaveAttribute("href", "/");
   await page.goto("/docs/desktop-guide/");
   await expect(page.getByText(/CLI builds/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "v1.0.0-rc.1 release page" })).toHaveAttribute(
+    "href",
+    "https://github.com/mattbaconz/fitifact/releases/tag/v1.0.0-rc.1",
+  );
   await expect(page.getByText(/Locally built installers are unsigned/)).toBeVisible();
 });
 
@@ -525,10 +579,10 @@ test("last-used profile restores after a new drop", async ({ page }) => {
   await page.goto("/");
   await dropImage(page, "compatible-jpeg.jpg");
   await page.locator(".destination-chips").getByRole("button", { name: /Discord/ }).click();
-  await expect(page.getByText("Using Discord free upload (the cap you set).")).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByText("Using Discord free upload.")).toBeAttached({ timeout: 30_000 });
   await page.reload();
   await dropImage(page, "compatible-jpeg.jpg");
-  await expect(page.getByText("Same as last time: Discord free (the cap you set).")).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByText("Same as last time: Discord free.")).toBeAttached({ timeout: 30_000 });
   await expect(page.locator(".file-row")).toBeVisible();
   await expect(page.locator(".target-summary")).toContainText(/20(\.00)?\s*MB/i);
   await expect(page.getByRole("heading", { name: /Already compatible. Nothing changed.|Minimum changes ready/ })).toBeVisible();

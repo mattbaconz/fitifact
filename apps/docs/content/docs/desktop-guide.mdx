@@ -5,9 +5,17 @@ description: The same workflow, with local video and audio tools.
 
 ## Downloads
 
-Fitifact is a release candidate. Check the [GitHub release assets](https://github.com/mattbaconz/fitifact/releases) for published downloads. The verified published archives are **CLI builds**, not desktop installers. Do not rename or run a CLI archive as a desktop installer.
+Fitifact is a release candidate. The Windows installer is `Fitifact_1.0.0-rc.1_x64-setup.exe` on the [v1.0.0-rc.1 release page](https://github.com/mattbaconz/fitifact/releases/tag/v1.0.0-rc.1), under **Assets**, with its SHA-256 checksum beside it. It includes FFmpeg. There is no macOS or Linux installer yet; build those from the source checkout.
 
-Desktop packaging is available from the source checkout. No signed desktop installer is linked here. Locally built installers are unsigned unless separately signed by the builder; your operating system may show an unknown-publisher warning. Verify the source and artifact before deciding to run a build. How Windows releases will be signed: [Code signing policy](https://github.com/mattbaconz/fitifact#code-signing-policy).
+The installer is not code-signed yet, so Windows may show an unknown-publisher warning. Compare the checksum before you decide to run it. In PowerShell, from the folder you downloaded it to:
+
+```powershell
+Get-FileHash .\Fitifact_1.0.0-rc.1_x64-setup.exe
+```
+
+Known problem in v1.0.0-rc.1: a video of several minutes aimed at a small limit, such as 20 MB, can come out as flat grey frames. This is fixed in the web app and will be fixed in the next release. Watch the result before you send it.
+
+The archives whose names start with `fitifact-cli` are **CLI builds**, not desktop installers. Do not rename or run one as a desktop installer. Locally built installers are unsigned unless separately signed by the builder. How Windows releases will be signed: [Code signing policy](https://github.com/mattbaconz/fitifact#code-signing-policy).
 
 The installer adds Fitifact for the current user. To remove it, open **Settings → Apps → Installed apps**, choose **Fitifact**, then **Uninstall**. Your Fitifact settings stay in `%LOCALAPPDATA%\com.mattbaconz.fitifact`; delete that folder to remove them too.
 
