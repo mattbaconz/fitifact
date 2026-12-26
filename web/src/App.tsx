@@ -47,6 +47,8 @@ export function App() {
     desktop,
     useSampleImage,
     target,
+    targetDirty,
+    confirmedConstraintsJson,
     desktopTarget,
     activeFamily,
     setupOpen,
@@ -58,6 +60,8 @@ export function App() {
     refreshDoctor,
   } = session;
   const mood = moodOf(session);
+  // The form ticks two formats when no rule names one, but until someone edits it, any format passes.
+  const anyFormat = !targetDirty && confirmedConstraintsJson?.includes('"image.format"') === false;
   const [view, setView] = useState<View>("after");
   // Once a destination is set, its form folds to one line, unless the person opened it.
   const [expanded, setExpanded] = useState(false);
@@ -183,7 +187,7 @@ export function App() {
                     <strong>{activeFamily ? FAMILY_LABEL[activeFamily] : "Your requirements"}</strong>
                     <span className="fold-rules target-summary">
                       {target
-                        ? summarizeTarget(target)
+                        ? summarizeTarget(anyFormat ? { ...target, formats: [] } : target)
                         : desktopTarget?.profile
                           ? profilePlainSummary(desktopTarget.profile, setup.discordCap)
                           : desktopTarget && "Custom media constraints"}

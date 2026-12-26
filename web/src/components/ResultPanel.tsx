@@ -288,8 +288,9 @@ export function ResultPanel({
     state !== "cannot_satisfy" &&
     !error;
   const compared = state === "adapted" && measured.some((row) => row.after !== null);
-  // Retrying cannot change a refusal or a resource limit; new requirements can.
-  const retryable = state !== "cannot_satisfy" && state !== "resource_limit";
+  // Retry reads the same file again. That cannot change a refusal, a resource limit, or (with the file
+  // already inspected) rules that Fitifact could not use; new requirements can.
+  const retryable = state !== "cannot_satisfy" && state !== "resource_limit" && state !== "inspected";
   const waiting = !plan && !mediaOutcome && !resultReady && !error && state !== "processing" && state !== "cannot_satisfy";
   return (
     <section

@@ -77,9 +77,12 @@ export interface DestinationChip {
   imageCapable: boolean;
 }
 
+/** Free is the default; only a paid cap was ever chosen by the person. */
+const capSource = (cap: DiscordCap) => (cap === "free" ? "" : " (the cap you set)");
+
 export function discordUsingCopy(cap: DiscordCap): string {
   const name = cap === "free" ? "free" : DISCORD_CAPS[cap].label;
-  return `Using Discord ${name} upload (the cap you set).`;
+  return `Using Discord ${name} upload${capSource(cap)}.`;
 }
 
 export function usingDestinationCopy(family: DestinationFamily, cap: DiscordCap): string {
@@ -96,7 +99,7 @@ export function usingDestinationCopy(family: DestinationFamily, cap: DiscordCap)
 export function sameAsLastTimeCopy(family: DestinationFamily, cap: DiscordCap): string {
   if (family === "discord") {
     const name = cap === "free" ? "free" : DISCORD_CAPS[cap].label;
-    return `Same as last time: Discord ${name} (the cap you set).`;
+    return `Same as last time: Discord ${name}${capSource(cap)}.`;
   }
   if (family === "gmail") return "Same as last time: Gmail.";
   if (family === "github") return "Same as last time: GitHub.";
@@ -109,7 +112,7 @@ export function sameAsLastTimeCopy(family: DestinationFamily, cap: DiscordCap): 
 
 export function chipSubtitle(family: DestinationFamily, cap: DiscordCap): string {
   if (family === "discord") {
-    return `${DISCORD_CAPS[cap].short} (the cap you set)`;
+    return `${DISCORD_CAPS[cap].short}${capSource(cap) || " (free account)"}`;
   }
   if (family === "gmail") return `${byteCapLabel("gmail/attachment")} attachment`;
   if (family === "github") return `${byteCapLabel("github/comment-image")} comment`;

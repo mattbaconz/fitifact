@@ -601,27 +601,26 @@ export function useFitifactSession() {
   const outputFormat = !desktop && mediaArtifact
     ? "mp4"
     : (adapted?.output_artifact.image?.format ?? plan?.plan.target.format ?? null);
-  const download = useMemo(
-    () =>
-      outputFormat &&
-      sourceFile &&
-      (outputFormat === "jpeg" ||
-        outputFormat === "png" ||
-        outputFormat === "webp" ||
-        outputFormat === "mp4")
-        ? {
-            ...outputDetails(
-              outputFormat,
-              sourceFile.name,
-              settings.fitifactSuffix,
-            ),
-            ...(state === "compatible" && !outputBuffer
-              ? { name: sourceFile.name }
-              : {}),
-          }
-        : null,
-    [outputFormat, sourceFile, settings.fitifactSuffix, state, outputBuffer],
-  );
+  // A desktop video stays on disk; its sourceFile is an empty stand-in that only holds the name.
+  const keepsOriginal = state === "compatible" && !outputBuffer && !mediaPath;
+  const download = useMemo(() => {
+    if (!sourceFile) return null;
+    const made =
+      outputFormat === "jpeg" ||
+      outputFormat === "png" ||
+      outputFormat === "webp" ||
+      outputFormat === "mp4"
+        ? outputDetails(outputFormat, sourceFile.name, settings.fitifactSuffix)
+        : null;
+    if (!keepsOriginal) return made;
+    // A file that already fits goes back as it came, whatever its format.
+    return {
+      extension: "",
+      mime: sourceFile.type || "application/octet-stream",
+      ...made,
+      name: sourceFile.name,
+    };
+  }, [outputFormat, sourceFile, settings.fitifactSuffix, keepsOriginal]);
   const outputBlob = useMemo(
     () =>
       outputBuffer && download
@@ -631,14 +630,10 @@ export function useFitifactSession() {
   );
   const originalBlob = useMemo(
     () =>
-      state === "compatible" &&
-      !outputBuffer &&
-      sourceFile &&
-      download &&
-      inspection?.kind !== "heic"
+      keepsOriginal && sourceFile && download
         ? new Blob([sourceFile], { type: download.mime })
         : null,
-    [state, outputBuffer, sourceFile, download, inspection],
+    [keepsOriginal, sourceFile, download],
   );
   const downloadBlob = outputBlob ?? originalBlob;
   const downloadUrl = useObjectUrl(downloadBlob);
@@ -1832,7 +1827,7 @@ export function useFitifactSession() {
       ? [...describeProblemsFromChecks(mediaChecks), ...describeSizeRefusal(mediaOutcome?.blocking)]
       : (mediaOutcome?.blocking?.map((item) => item.message) ?? []);
   const actions = plan
-    ? describeActions(plan, state === "adapted")
+    ? describeActions(plan, state === "adapted", adapted?.output_artifact.image)
     : describeMediaActions(mediaOutcome?.plan?.steps);
   const kept = plan ? ["Original file", ...describeKept(plan)] : mediaKept(mediaOutcome);
   const verifiedLine = describeVerified({

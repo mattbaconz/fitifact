@@ -65,7 +65,7 @@ describe("destination catalog", () => {
   });
 
   it("never claims Nitro was detected", () => {
-    expect(discordUsingCopy("free")).toBe("Using Discord free upload (the cap you set).");
+    expect(discordUsingCopy("free")).toBe("Using Discord free upload.");
     expect(discordUsingCopy("nitro")).toBe("Using Discord Nitro upload (the cap you set).");
     expect(usingDestinationCopy("gmail", "free")).toBe("Using Gmail attachment.");
     expect(usingDestinationCopy("github", "free")).toBe("Using GitHub comments.");
@@ -73,7 +73,7 @@ describe("destination catalog", () => {
     expect(usingDestinationCopy("x", "free")).toBe("Using X.");
     expect(usingDestinationCopy("slack", "free")).toBe("Using Slack files.");
     expect(sameAsLastTimeCopy("discord", "free")).toBe(
-      "Same as last time: Discord free (the cap you set).",
+      "Same as last time: Discord free.",
     );
     expect(profilePlainSummary("whatsapp/video", "free")).toBe("WhatsApp video · 64 MB");
     expect(profilePlainSummary("whatsapp/audio", "free")).toBe("WhatsApp audio · 2 GB");
@@ -84,6 +84,7 @@ describe("destination catalog", () => {
       "Discord Nitro file · 1 GB",
     );
     expect(chipSubtitle("discord", "nitro")).toBe("1 GB (the cap you set)");
+    expect(chipSubtitle("discord", "free")).toBe("20 MB (free account)");
     expect(chipSubtitle("whatsapp", "free")).toBe("JPEG photo, 64 MB video");
     expect(profilePlainSummary("whatsapp/photo", "free")).toBe("WhatsApp photo · JPEG");
     expect(profilePlainSummary("discord/file-upload", "free")).toBe("Discord free file · 20 MB");

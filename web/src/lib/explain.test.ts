@@ -99,6 +99,25 @@ describe("human plan copy", () => {
     ]);
   });
 
+  it("says when a lossless picture had to shrink to fit the size limit", () => {
+    const report = plan({});
+    report.plan.source_format = "png";
+    Object.assign(report.plan.target, {
+      format: "png",
+      width: 4032,
+      height: 3024,
+      crop: { ...report.plan.target.crop, required: false },
+    });
+    expect(describeActions(report)).toEqual([
+      "Make the picture smaller only as much as required to stay under the size limit",
+      "Metadata is removed during re-encoding",
+    ]);
+    expect(describeActions(report, true, { width: 1680, height: 1260 })).toEqual([
+      "Resized to 1680×1260",
+      "Metadata is removed during re-encoding",
+    ]);
+  });
+
   it("names kept facts and verified outcomes without codec jargon", () => {
     const report = plan({});
     report.plan.target.preservation = ["source_format", "alpha"];

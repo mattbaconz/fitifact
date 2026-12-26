@@ -22,8 +22,9 @@ The public web app adapts still photos locally in the browser and handles video
 there too: it repackages video into MP4 when no re-encoding is needed and
 re-encodes it to H.264 where the browser's own encoders pass Fitifact's checks.
 The desktop interface handles the video the browser refuses, plus audio, using
-bundled FFmpeg tools. Published release
-archives currently verified are CLI builds, not desktop installers. See the
+bundled FFmpeg tools. The Windows installer is on the
+[v1.0.0-rc.1 release page](https://github.com/mattbaconz/fitifact/releases/tag/v1.0.0-rc.1);
+the `fitifact-cli` archives there are CLI builds, not desktop installers. See the
 [desktop guide](https://fitifact.com/docs/desktop-guide/) for
 build and download guidance. Desktop installers are not code-signed yet; see the
 [code signing policy](#code-signing-policy). The CLI uses FFmpeg and ffprobe
