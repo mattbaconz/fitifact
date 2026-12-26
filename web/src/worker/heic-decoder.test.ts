@@ -38,6 +38,30 @@ describe("HEIC decoded resource limits", () => {
     expect(decoded.height).toBe(12);
     expect(decoded.rgba).toHaveLength(16 * 12 * 4);
     expect(new Set(decoded.rgba)).not.toEqual(new Set([0]));
+    expect(decoded.icc).toBeUndefined();
+    expect(decoded.extraPictures).toBe(false);
+  });
+
+  it("opens a photo laid out like an iPhone's: tiled, turned, with a preview, HDR and depth", async () => {
+    const read = async (name: string) =>
+      new Uint8Array(await readFile(fileURLToPath(new URL(`../../../fixtures/image/${name}`, import.meta.url))));
+    const tile = await decodeSingleHeic(await read("synthetic-single.heic"), 24_000_000);
+    const photo = await decodeSingleHeic(await read("iphone-layout.heic"), 24_000_000);
+    expect(photo).toMatchObject({ width: 12, height: 32, extraPictures: true });
+    // Two tiles side by side, then a quarter turn clockwise: the first tile ends up on top.
+    const pixel = ({ rgba, width }: typeof photo, x: number, y: number) =>
+      [...rgba.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];
+    for (const [x, y] of [[0, 0], [11, 0], [0, 15], [11, 15], [4, 9]]) {
+      expect(pixel(photo, x, y)).toEqual(pixel(tile, y, 11 - x));
+      expect(pixel(photo, x, y + 16)).toEqual(pixel(tile, y, 11 - x));
+    }
+  });
+
+  it("reads the color profile of an iPhone-like photo", async () => {
+    const fixture = fileURLToPath(new URL("../../../fixtures/image/display-p3.heic", import.meta.url));
+    const { icc } = await decodeSingleHeic(new Uint8Array(await readFile(fixture)), 24_000_000);
+    expect(new TextDecoder().decode(icc?.subarray(36, 40))).toBe("acsp");
+    expect(new TextDecoder("utf-16be").decode(icc)).toContain("Display P3");
   });
 
   it("rejects zero and multiple top-level images and frees every returned handle", () => {

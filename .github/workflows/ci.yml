@@ -56,7 +56,10 @@ jobs:
         with:
           node-version-file: web/.node-version
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            packages/fitifact/package-lock.json
+            packages/fitifact/test/bundlers/package-lock.json
       - name: Install pinned npm
         run: npm install --global npm@11.5.1
       - name: Record and enforce web toolchain
@@ -107,10 +110,26 @@ jobs:
           }
       - name: Browser workflow tests
         run: npm run test:e2e
-      - name: Install locked extension dependencies
-        run: npm ci --prefix ../apps/extension
-      - name: Browser extension build and tests
-        run: npm run test:e2e --prefix ../apps/extension
+      # The upload-box package builds from this job's engine, HEIC decoder and browsers.
+      - name: Upload-box package lint, unit tests and build
+        working-directory: packages/fitifact
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+      - name: Upload-box package in Vite, webpack and Next.js sites
+        working-directory: packages/fitifact
+        run: npm run build:bundlers
+      - name: Upload-box package browser tests
+        working-directory: packages/fitifact
+        run: npm run test:browser
+      # The Chrome extension shares this job's engine, web dependencies and Chromium.
+      - name: Chrome extension build and tests
+        working-directory: apps/extension
+        run: |
+          npm ci
+          npm run test:e2e
       - name: Build GitHub Pages redirect
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
@@ -183,11 +202,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ffmpeg
-      - name: Install versioned FFmpeg 7 formula on macOS
-        if: runner.os == 'macOS'
+      - name: Install versioned FFmpeg 7 formula on Apple silicon
+        if: matrix.target == 'aarch64-apple-darwin'
         run: |
           brew install ffmpeg@7
           echo "$(brew --prefix ffmpeg@7)/bin" >> "$GITHUB_PATH"
+      - name: Install pinned FFmpeg build on Intel Macs
+        if: matrix.target == 'x86_64-apple-darwin'
+        # Homebrew stopped building packages for Intel Macs in September 2026. It
+        # compiles FFmpeg and its 73 dependencies there, and fails after 90 minutes.
+        run: |
+          mkdir "$RUNNER_TEMP/ffmpeg"
+          cd "$RUNNER_TEMP/ffmpeg"
+          for tool in ffmpeg ffprobe; do
+            curl --fail --silent --show-error --location --retry 3 --output "$tool" \
+              "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/$tool-darwin-x64"
+          done
+          shasum --algorithm 256 --check - <<'EOF'
+          ebdddc936f61e14049a2d4b549a412b8a40deeff6540e58a9f2a2da9e6b18894  ffmpeg
+          fa3add0ce901f7241abe0dfc0155d958fc834aca3f8ce61f87cc712ae669c1e0  ffprobe
+          EOF
+          chmod +x ffmpeg ffprobe
+          echo "$PWD" >> "$GITHUB_PATH"
       - name: Record native toolchain and provider
         shell: pwsh
         run: |

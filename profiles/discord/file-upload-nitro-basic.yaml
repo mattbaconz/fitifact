@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: discord/file-upload-nitro-basic
 name: Discord Nitro Basic file upload
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -26,7 +26,7 @@ sources:
   - id: src-attachments
     type: official-doc
     url: https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "\"Nitro Basic offers 50MB.\" Integer is 50000000 as published. Fitifact never detects Nitro; this profile is the cap you set. Discord says it is experimenting with upload limits, so some accounts see larger caps."
 
 tests:
@@ -34,6 +34,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Sources re-checked; no limit changed."

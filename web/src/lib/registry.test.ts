@@ -14,7 +14,7 @@ describe("profile registry", () => {
     expect(daysSince("2026-10-17", new Date("2026-11-20T12:00:00Z"))).toBe(34);
     expect(ageLabel(0)).toBe("today");
     expect(ageLabel(1)).toBe("1 day ago");
-    const gmail = registryProfile("gmail/attachment")!;
+    const gmail = { ...registryProfile("gmail/attachment")!, last_verified: "2026-10-17" };
     expect(isStale(gmail, new Date("2026-11-16T00:00:00Z"))).toBe(false);
     expect(isStale(gmail, new Date("2026-11-17T00:00:00Z"))).toBe(true);
   });

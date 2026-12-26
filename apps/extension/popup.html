@@ -10,20 +10,32 @@
     <script type="module" src="./src/popup.ts"></script>
   </head>
   <body>
-    <main class="sheet popup">
+    <main class="sheet popup" id="sheet">
+      <canvas class="aura" id="aura" aria-hidden="true"></canvas>
       <header class="bar">
-        <img class="mark" src="../../web/public/ft-mark.svg" alt="" width="18" height="18" />
-        <span class="brand">Fitifact</span>
+        <button class="switch" type="button" role="switch" id="power" aria-label="Check photos on this page" hidden></button>
       </header>
-      <p class="lede">
-        Attach a video on Discord, Gmail, or WhatsApp Web. If it's over the limit, Fitifact offers to fit it first.
-      </p>
-      <label class="field">
-        <span>Your Discord plan</span>
-        <select class="ft-field" id="plan"></select>
-      </label>
-      <button class="ft-btn ft-btn-block" type="button" id="open">Fit a video</button>
-      <p class="foot">Runs on this device. Nothing is uploaded.</p>
+      <div class="hero">
+        <div class="photo" id="photo">
+          <div class="tile" aria-hidden="true"><img src="../../web/public/ft-mark.svg" alt="" /></div>
+        </div>
+      </div>
+      <section class="status" aria-live="polite">
+        <h1 id="title">Fitifact</h1>
+        <p class="detail" id="detail"></p>
+      </section>
+      <ul class="boxes" id="boxes" aria-label="Upload boxes on this page" hidden></ul>
+      <section class="videos">
+        <button class="quiet" type="button" id="open">Fit a video</button>
+        <label class="row">
+          <span>Your Discord plan</span>
+          <select class="ft-field" id="plan"></select>
+        </label>
+      </section>
+      <footer class="ground">
+        <p>Videos for Discord, Gmail, and WhatsApp Web are always checked.</p>
+        <p>Runs on this device. Nothing is uploaded.</p>
+      </footer>
     </main>
   </body>
 </html>

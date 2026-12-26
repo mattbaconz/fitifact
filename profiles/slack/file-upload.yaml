@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: slack/file-upload
 name: Slack file upload
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -25,14 +25,17 @@ sources:
   - id: src-files
     type: official-doc
     url: https://slack.com/help/articles/201330736-Add-files-to-Slack
-    observed_at: 2026-10-17
-    note: "\"You can add files up to 1GB in size.\" Playback rules are extra and undocumented here."
+    observed_at: 2026-12-25
+    note: "\"Members and guests can add files up to 1GB in size.\" Playback rules are extra and undocumented here."
 
 tests:
   - fixture: media/compatible-h264-aac.mp4
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Sources re-checked; no limit changed."

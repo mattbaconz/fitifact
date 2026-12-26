@@ -18,6 +18,7 @@ import { desktopCopyFile } from "../lib/desktop-engine";
 import type { MeasuredRow } from "../lib/explain";
 import { copyFile, fileActions, shareFile } from "../lib/share";
 import type { FitifactSession, Tone } from "../useFitifactSession";
+import type { View } from "./Stage";
 
 const TONE_ICON: Record<Tone, typeof PlanIcon> = {
   neutral: PlanIcon,
@@ -201,9 +202,13 @@ function SavedFileActions({
 export function ResultPanel({
   session,
   changeRequirements,
+  view,
+  setView,
 }: {
   session: FitifactSession;
   changeRequirements: () => void;
+  view: View;
+  setView: (view: View) => void;
 }) {
   const {
     tone,
@@ -236,8 +241,8 @@ export function ResultPanel({
     kept,
     warnings,
     sourceUrl,
-    crop,
     sourceFile,
+    crop,
     cropPosition,
     setCropPosition,
     cropConsent,
@@ -264,7 +269,9 @@ export function ResultPanel({
       : resultReady
         ? verifiedLine
         : consent
-          ? "Nothing changes until you approve this."
+          ? crop
+            ? "Drag the photo to choose what stays. Nothing changes until you approve."
+            : "Nothing changes until you approve this."
           : state === "planned"
             ? failing
               ? `${failing === 1 ? "One requirement fails" : `${failing} requirements fail`}. Fitifact changes only what it must.`
@@ -283,29 +290,35 @@ export function ResultPanel({
   const compared = state === "adapted" && measured.some((row) => row.after !== null);
   // Retrying cannot change a refusal or a resource limit; new requirements can.
   const retryable = state !== "cannot_satisfy" && state !== "resource_limit";
+  const waiting = !plan && !mediaOutcome && !resultReady && !error && state !== "processing" && state !== "cannot_satisfy";
   return (
     <section
-      className={`ft-card status-card tone-${tone}`}
+      className={`status-card tone-${tone}`}
       aria-labelledby="status-title"
       aria-busy={state === "processing"}
     >
-      <div className="status-head">
-        <StatusIcon tone={tone} />
-        <div className="status-heading">
-          <p className="ft-eyebrow">
-            {resultReady ? "The result" : "Your compatibility plan"}
-          </p>
-          <h2
-            id="status-title"
-            className="status-title"
-            tabIndex={-1}
-            aria-live="polite"
-          >
-            {statusTitle}
-          </h2>
-          {lead ? <p className="status-lead intel-verified">{lead}</p> : null}
-        </div>
+      {/* The form above already asks for a destination. */}
+      <div className={`status-head${state === "inspected" ? " visually-hidden" : ""}`}>
+        <h2
+          id="status-title"
+          className="status-title"
+          tabIndex={-1}
+          aria-live="polite"
+        >
+          {statusTitle}
+        </h2>
+        {lead ? <p className="status-lead intel-verified">{lead}</p> : null}
       </div>
+
+      {waiting ? (
+        <div className="plan-empty">
+          <h3>Your file is inspected.</h3>
+          <p id="adapt-help">
+            Choose a destination or enter its requirements. You’ll see exactly
+            what needs to change before adapting.
+          </p>
+        </div>
+      ) : null}
 
       {resultReady && (leftover || staleRules) ? (
         <div className="ft-notice ft-tone-warning result-caveat" role="note">
@@ -326,26 +339,8 @@ export function ResultPanel({
       ) : null}
 
       {plan?.plan.target.crop.required && state !== "adapted" ? (
-        <div className="crop-editor" aria-labelledby="crop-title">
-          <h3 id="crop-title">Choose the crop</h3>
-          {sourceUrl && crop ? (
-            <div className="crop-stage">
-              <img
-                src={sourceUrl}
-                alt={`Crop preview of ${sourceFile?.name ?? "selected image"}`}
-              />
-              <span
-                className="crop-mask"
-                aria-hidden="true"
-                style={{
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.width * 100}%`,
-                  height: `${crop.height * 100}%`,
-                }}
-              />
-            </div>
-          ) : null}
+        <div className="crop-editor" role="group" aria-labelledby="crop-title">
+          <h3 id="crop-title" className="visually-hidden">Choose the crop</h3>
           <label htmlFor="crop-position">
             {cropAxis(
               plan.plan.source_width,
@@ -409,7 +404,7 @@ export function ResultPanel({
           >
             {adaptLabel}
           </button>
-          {!canAdapt || needsApproval ? (
+          {!waiting && (!canAdapt || needsApproval) ? (
             <p id="adapt-help" className="helper">
               {needsApproval
                 ? "Approve the change above to continue."
@@ -453,10 +448,10 @@ export function ResultPanel({
           ) : null}
           <button
             type="button"
-            className="ft-btn ft-btn-text"
+            className="ft-btn ft-btn-text recovery-link"
             onClick={changeRequirements}
           >
-            Change requirements
+            Destination still said no? Paste the new message.
           </button>
         </div>
       ) : null}
@@ -574,10 +569,12 @@ export function ResultPanel({
         <div className="before-after">
           {sourceUrl ? (
             <figure>
-              <img
-                src={sourceUrl}
-                alt={`Before: ${sourceFile?.name ?? "original"}`}
-              />
+              <button type="button" aria-pressed={view === "before"} onClick={() => setView("before")}>
+                <img
+                  src={sourceUrl}
+                  alt={`Before: ${sourceFile?.name ?? "original"}`}
+                />
+              </button>
               <figcaption>
                 <strong>Before</strong>
                 <span className="ft-numeric">{inspectFacts}</span>
@@ -586,10 +583,12 @@ export function ResultPanel({
           ) : null}
           {downloadUrl ? (
             <figure>
-              <img
-                src={downloadUrl}
-                alt={`After: ${download?.name ?? "adapted image"}`}
-              />
+              <button type="button" aria-pressed={view === "after"} onClick={() => setView("after")}>
+                <img
+                  src={downloadUrl}
+                  alt={`After: ${download?.name ?? "adapted image"}`}
+                />
+              </button>
               <figcaption>
                 <strong>After</strong>
                 <span className="ft-numeric output-facts">{outputFacts}</span>
@@ -632,14 +631,6 @@ export function ResultPanel({
             </div>
           ) : null}
         </div>
-      ) : !resultReady && !error && state !== "processing" && state !== "cannot_satisfy" ? (
-        <div className="plan-empty">
-          <h3>Your file is inspected.</h3>
-          <p>
-            Choose a destination or enter its requirements. You’ll see exactly
-            what needs to change before adapting.
-          </p>
-        </div>
       ) : null}
 
       {warnings.length ? (
@@ -671,13 +662,6 @@ export function ResultPanel({
               </a>
             ) : null}
           </div>
-          <button
-            type="button"
-            className="ft-btn ft-btn-text recovery-link"
-            onClick={changeRequirements}
-          >
-            Destination still said no? Paste the new message.
-          </button>
         </div>
       ) : null}
     </section>

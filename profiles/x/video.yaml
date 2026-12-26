@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: x/video
 name: X video
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -65,16 +65,16 @@ sources:
   - id: src-videos
     type: official-doc
     url: https://help.x.com/en/using-x/x-videos
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Without a subscription, videos up to 140 seconds and 512 MB. Web uploads allow up to 1920 x 1200 (and 1200 x 1900), 40 fps, and 25 Mbps. Fitifact does not clip duration and fits portrait video into the landscape box."
   - id: src-api
     type: official-api
     url: https://docs.x.com/x-api/media/quickstart/best-practices
-    observed_at: 2026-10-17
-    note: "Video codec H264 High Profile, audio AAC LC, and \"Only YUV 4:2:0 is supported\". Conflict, recorded not resolved: the API limits dimensions to 1280x1024, while the Help Center allows 1920 x 1200 for web uploads; this profile follows the Help Center."
+    observed_at: 2026-12-25
+    note: "Video codec H264 High Profile, audio AAC LC, and \"Only YUV 4:2:0 is supported\". Conflicts, recorded not resolved: the API limits dimensions to 1280x1024, while the Help Center allows 1920 x 1200 for web uploads; and the API allows 20 minutes by default, while the Help Center gives 140 seconds without a subscription. This profile follows the Help Center and sets no duration rule."
   - id: src-fitifact-codec
     type: fitifact-rule
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Fitifact rule: X's Help Center names no container for web uploads. Fitifact produces MP4, the standard container for H.264/AAC."
   - id: src-fitifact-picture
     type: fitifact-rule
@@ -86,6 +86,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Size and dimensions now cite X's Help Center, and codecs and 4:2:0 color cite X's API docs. Added Fitifact's 8-bit SDR rules."

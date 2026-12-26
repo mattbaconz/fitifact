@@ -16,7 +16,7 @@ no-op. Nothing is uploaded.
 
 ![Fitifact in the browser: a PNG checked against "JPEG, max 2 MB", converted to JPEG, and verified, with each requirement measured before and after](docs/screenshots/web-adapted.png)
 
-![The Fitifact desktop app: a 38 MB HEVC phone clip fitted to Discord's 20 MB limit as an H.264 MP4, verified 7 of 7, ready to paste with Copy file](docs/screenshots/desktop-discord-video.png)
+![The Fitifact desktop app: a 40 MB HEVC phone clip fitted to Discord's 20 MB limit as an H.264 MP4, verified 7 of 7, ready to paste with Copy file](docs/screenshots/desktop-discord-video.png)
 
 The public web app adapts still photos locally in the browser and handles video
 there too: it repackages video into MP4 when no re-encoding is needed and
@@ -102,9 +102,10 @@ to `/` for local and desktop use. No hosted docs server is required.
 - For the **desktop app**: no FFmpeg install. The app ships `ffmpeg` and `ffprobe`. Optional env `FITIFACT_FFMPEG` / `FITIFACT_FFPROBE` override those paths.
 
 Run `fitifact doctor` (or `fitifact doctor --json`) to verify versions,
-`libx264`, MP4 muxing, and destination/temp write access. Doctor warns when the
-FFmpeg major version is older than 6; CI currently tests FFmpeg 7.x. FFmpeg 6.x
-is accepted without an age warning and is not rejected solely for age. Desktop
+`libx264`, MP4 muxing, and destination/temp write access. Video re-encodes need
+FFmpeg 5.1 or newer, so doctor reports an older FFmpeg as unhealthy, and warns
+when the major version is older than 6; CI tests FFmpeg 6.1 and 7.x. FFmpeg 6.x
+is accepted without an age warning. Desktop
 doctor reports shipped tools as ready instead of asking you to install FFmpeg.
 
 Fitifact has no telemetry and performs no network activity. Building the
@@ -169,8 +170,9 @@ refused. The transform timeout defaults to 1800 seconds and can be set from 1
 through 86400 seconds with `--timeout-seconds`.
 
 Desktop packaging lives in [`apps/desktop/README.md`](apps/desktop/README.md).
-The Chrome extension, which fits a video before Discord, Gmail, or WhatsApp Web
-sees it, lives in [`apps/extension/README.md`](apps/extension/README.md).
+The Chrome extension, which makes a photo fit the upload box you're looking at
+and a video fit Discord, Gmail, or WhatsApp Web, lives in
+[`apps/extension/README.md`](apps/extension/README.md).
 On [fitifact.com](https://fitifact.com/) the web UI adapts still images and checks MP4, MOV, WebM, and MKV
 video, repackaging H.264/AAC video into MP4 without re-encoding and re-encoding
 to H.264 with the browser's WebCodecs encoders where they pass Fitifact's checks.
@@ -188,6 +190,14 @@ Typed constraints can also be loaded from YAML:
 ```console
 cargo run -p fitifact-cli -- check video.mp4 --constraints fixtures/constraints/mp4-h264-aac.yaml
 ```
+
+## Upload boxes
+
+[`packages/fitifact`](packages/fitifact/README.md) puts the same photo engine in
+other sites' upload boxes. When someone picks a photo that a form would refuse,
+it is changed in their browser to fit the form's own rules, checked against
+them, and explained. It works on a plain file input, with react-dropzone, or as
+one function. It is not published to npm; its README says how to build it.
 
 ## AI tools (MCP)
 

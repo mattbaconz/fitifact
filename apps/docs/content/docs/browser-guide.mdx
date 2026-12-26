@@ -23,7 +23,9 @@ Custom requirements are parsed automatically. Review the understood rules and an
 JPEG or PNG, max 2 MB, exactly 600 x 600
 ```
 
-Use **Edit requirements** to inspect exact byte and dimension limits. Changing requirements invalidates the old plan and download immediately. Review the new plan before continuing.
+Once a destination is set, the requirements fold to one line. Choose **Change** to open them again, then **Edit requirements** to inspect exact byte and dimension limits. Changing requirements invalidates the old plan and download immediately. Review the new plan before continuing.
+
+If your next file is of another kind, such as a video after a photo, the destination stays, and its rules for that kind apply. If it doesn't take that kind of file, Fitifact asks again where the file needs to work.
 
 ## Review a plan
 
@@ -31,11 +33,11 @@ The plan lists each requirement with what it needs and what your file has, marke
 
 The plan separates the necessary changes from what will be preserved. Metadata can be removed when an image is re-encoded; this is provider behavior, not an invented destination requirement. Byte limits may require lower quality or smaller dimensions. Upscaling cannot restore missing detail.
 
-A crop removes edges. First-frame extraction discards extra frames or pages. Both require explicit approval for the current file; they are never silently enabled by a saved preference.
+A crop removes edges. First-frame extraction discards extra frames or pages. Both require explicit approval for the current file; they are never silently enabled by a saved preference. While a crop waits for your approval, drag the photo or move the crop position slider to choose what stays.
 
 ## Use the result
 
-The result shows **Adapted and verified**, each requirement measured before and after, the original and the output side by side, and what changed, why, and what was kept. The download button saves the validated file. **Copy image** and **Share** appear where the browser can hand over that exact file. **Download report JSON** and **Download constraints JSON** export the decision, so you can inspect it or reuse the requirements with the CLI's `--constraints`.
+The result shows **Adapted and verified**, each requirement measured before and after, the original and the output side by side, and what changed, why, and what was kept. Choose **Before** or **After** to see that one large. The download button saves the validated file. **Copy image** and **Share** appear where the browser can hand over that exact file. **Download report JSON** and **Download constraints JSON** export the decision, so you can inspect it or reuse the requirements with the CLI's `--constraints`.
 
 A file that already fits shows **Already compatible. Nothing changed.** and **Use original**, which keeps the original bytes and filename. Adapted downloads can add a `.fitifact` suffix, controlled in Settings. Settings also holds your destination preferences and the appearance: light, dark, or the system setting.
 

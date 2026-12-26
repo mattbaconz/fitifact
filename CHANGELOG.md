@@ -6,15 +6,6 @@ All notable changes to Fitifact are documented here.
 
 ### [added]
 
-- A Chrome extension in `apps/extension/`, loaded unpacked, fits a video before
-  Discord, Gmail, or WhatsApp Web sees it (D-047). When you attach a video over
-  that destination's limit (on Discord, the limit of the plan you declare), it
-  holds the file, shows what fails and what would change, and fits it on your
-  device with the web app's engine. Only an output that passes the same checks
-  again reaches the page. Use original hands over the file untouched, and a
-  file under the limit is never touched. Its only permission is storage, it
-  runs only on those three sites, and it makes no network requests. Its popup
-  sets your Discord plan and opens a tab that fits a chosen video for download.
 - `fitifact.com/discord/` is the same app with Discord picked and a tier
   picker (Free 20 MB, Nitro Basic 50 MB, Nitro 1 GB) above the drop area.
   Below it, a limits table built from the shipped Discord profiles at build
@@ -23,30 +14,58 @@ All notable changes to Fitifact are documented here.
   browser can't do.
   The site also serves `robots.txt` and `sitemap.xml`, and a new issue form
   reports a file a destination rejected after Fitifact passed it.
+- `packages/fitifact` puts the photo engine in other sites' upload boxes. A
+  photo that a form would refuse is changed in the visitor's browser to fit the
+  form's own rules, checked against them, and explained, with a button that
+  brings the original back. It works on a plain file input
+  (`import "fitifact/auto"` and `data-fitifact`), as a replacement for
+  react-dropzone's `useDropzone`, and as one function, `fit(file, rules)`. A
+  demo page shows one form with and without it. It is not published to npm
+  (D-049).
+- A Chrome extension in `apps/extension/`, loaded unpacked, makes a photo fit
+  any site's upload box. Open it from the toolbar on that page, and it reads
+  what the page asks for: the box's list of file types, the words around it, and
+  what the page says when it turns a photo down. A photo that the box would
+  refuse waits, and a card shows the rule, the words it came from, and what
+  would change. You can correct the rule, choose the crop, or use the original.
+  The light around the photo has the photo's own colors, and turns mint once the
+  new file has passed its checks. It runs only on the page where you open it
+  (D-050).
+- On Discord, Gmail, and WhatsApp Web, the same extension fits a video over that
+  destination's limit (on Discord, the limit of the plan you declare) without
+  being opened first. Its popup sets your Discord plan and opens a tab that fits
+  a chosen video for download (D-047). In both modes only an output that passes
+  the same checks again reaches the page, a file that fits is never touched, and
+  the extension makes no network requests.
 - The homepage explains, below the drop area, how to check the three claims
   yourself (works offline once loaded, nothing is uploaded, every output is
   re-checked) and links the desktop app's downloads. The desktop app doesn't
   show these sections.
-- The homepage hero has slow contour lines drawn by one small WebGL2 shader.
-  It starts about a second after the page loads, compiles off the main thread
-  where the browser allows it, pauses when scrolled away or in a hidden tab,
-  shows one still frame with reduced motion, and leaves a plain background
-  without WebGL2. The desktop app doesn't run it.
+- A light stands around the photo in the web and desktop apps, the same one as in
+  the extension. It has the photo's own colors, opens up while a file is held
+  over the page, draws in while Fitifact works, and turns mint once the new file
+  has passed its checks. The words beside it say all of that too. It starts after
+  the page has loaded, stops after 30 seconds, off screen, and in a hidden tab,
+  and is one still picture with reduced motion.
 
 ### [changed]
 
-- Homepage polish: the headline, file-type line, and desktop note wrap in
-  balanced lines; the hero is shorter so the samples show sooner; the
-  contour lines fade in under the header; the drop area brightens its border
-  on hover; and the sample link no longer underlines its arrow.
-- The homepage copy is shorter, sample rows are one line each, the three
-  claims sit in one strip, and the desktop and CLI links share one short
-  section. Text eases in on load and rows lift into place as they scroll in
-  (transform and opacity only, off with reduced motion).
-
-- The homepage is quieter: no step rail or section labels, and the samples,
-  the claims, and the desktop and CLI links are plain rows instead of card
-  grids. The desktop app's start screen no longer links the CLI docs.
+- The web and desktop apps have a new look, with the photo first. One large frame
+  stays in place from the empty page to the result: it's the drop area, then the
+  photo, then the new file. Beside it stand one title, one main button, and what
+  would change. The step rail, the file card, and the drop area's own box are
+  gone.
+- Once a destination is set, the requirements fold to one line. In a result,
+  **Before** and **After** switch the large picture, and while a crop waits for
+  approval, you can drag the photo to move it.
+- The homepage is shorter and quieter: the samples are three pictures, the three
+  claims sit in one strip, and the desktop and CLI links share one short section.
+  The desktop app's start screen no longer links the CLI docs.
+- The page's first paint is the app's own first screen, so nothing moves when the
+  app starts.
+- Every button and link outside a sentence is at least 44 pixels tall to tap, and
+  the drop area has a visible edge in high-contrast mode.
+- The picture that stands beside a shared link shows the new look.
 - Fitifact's home is now `https://fitifact.com/`, a static Vercel deployment
   of the same `web/dist` build at base `/` with the docs at `/docs/` (D-046).
   Canonical, Open Graph, and README links point there.
@@ -57,13 +76,68 @@ All notable changes to Fitifact are documented here.
   (about 870 KB compressed), so a photo or video still works if the network
   drops afterwards. With Save-Data on, the tools still load only for a file
   (D-045).
+- The CLI's video re-encodes need FFmpeg 5.1 or newer (Ubuntu 22.04 ships
+  4.4). `fitifact doctor` now reports an older FFmpeg as unhealthy, and an
+  encode that reaches one says so instead of failing with only an exit code.
 - Building from source needs Rust 1.88 or newer (was 1.85), the oldest that
   `image` 0.25.10 supports.
+- The desktop app uses Tauri 2.12 (was 2.11), so building it needs Rust 1.90 or
+  newer. With Tauri 2.11, a build by Rust 1.100 left FFmpeg out of the folder
+  that the app is built into.
+- Photos of up to 25 megapixels open (was 24), so the 24-megapixel photos that
+  recent iPhones take fit: they have slightly more than 24 million pixels
+  (D-049).
+- A PNG or WebP without transparency becomes a JPEG when the destination takes
+  one and a lossless copy could go over its size limit. It was made smaller in
+  pixels before, which left screenshots unreadable (D-049).
+- Getting a photo under a size limit takes about a quarter of the time. A
+  12-megapixel photo aimed at 2 MB went from 3.0 to 0.75 seconds.
+- The rules of every named destination were checked against its official help
+  page again on 25 December 2026. The limits of Discord, Gmail, GitHub, Slack,
+  WhatsApp, and X are the same. Claude on Google Cloud has the Claude API's
+  10 MB limit now, so it uses `anthropic/vision`, and `anthropic/vision-cloud`
+  is for Amazon Bedrock only. `openai/transcription` also takes FLAC and OGG.
+  The MP4 rule for Discord videos is marked as Fitifact's own, because Discord
+  names MOV files too.
 
 ### [fixed]
 
+- A second file of another kind, such as a video after a photo, keeps its
+  destination and gets that destination's rules for it. If the destination
+  doesn't take that kind, the app asks again where the file needs to work. It was
+  refused before, because the first file's rules still applied.
+- A width or height limit resizes a photo instead of demanding a crop when the
+  other side comes out between two whole pixels, as it does for many photos:
+  3024x4032 at 1000 pixels wide is 1333.3 pixels tall.
+- "Must not be below 20 KB" and "must not be under 600x600" are read as
+  minimums. They were read as maximums.
+- "File is too big (4.2 MB). Max filesize: 2 MB" is read as a limit of 2 MB, not
+  4.2 MB, and "up to 600 x 600" as a limit, not an exact size. More of the ways
+  upload forms word their rules are understood, such as "Accepted file types:
+  JPG, PNG", "Files larger than 2 MB will be rejected", "10 MB per file", and
+  "between 600x600 and 1200x1200 pixels". "Your photo is larger than 2 MB" may
+  ask or complain, so it still sets nothing.
 - A video re-encoded only to get under a size limit now says "Re-encode so the
   file fits the size limit" instead of "Re-encode the video so it plays there".
+- These get a result instead of a refusal: a small PNG for a destination with a
+  minimum size, a flat drawing that takes more room as a JPEG, an approved crop
+  that leaves out every transparent part, and a photo whose PNG copy is larger
+  than 32 MiB.
+- `fitifact check` said that a moving GIF fits the OpenAI API, which takes only
+  GIFs that don't move. Fitifact's rules can't tell the two apart, so
+  `openai/vision` doesn't list GIF anymore.
+- A still GIF, BMP, or TIFF that already fits is left alone, and a still WebP is
+  no longer taken for an animation because of four letters inside it.
+- A camera raw file is refused. Some were turned into a copy of the small
+  thumbnail inside them.
+- A plan that turns a PNG into a JPEG says that metadata is removed, and every
+  image plan says when colors made for gray or for print are read as sRGB.
+- A changed photo keeps its colors. A photo with its own color profile, such as
+  an iPhone's Display P3, came out washed out, because the profile was dropped
+  and the pixels were left as they were. They are converted to sRGB now, and
+  the plan says so before anything runs (D-049).
+- The plan and the result say when a photo holds a second picture, such as HDR
+  data, that a changed copy leaves out (D-049).
 - A long video aimed at a small size limit no longer comes out as flat grey,
   unreadable frames reported as a success. A 7-minute 1080p 60 fps recording
   aimed at 20 MB kept its full size and frame rate on about 209 kbit/s of
@@ -89,12 +163,42 @@ All notable changes to Fitifact are documented here.
   pick a destination that allows a larger file, instead of being encoded under
   the floor. With sound, a 1080p recording aimed at 20 MB is refused beyond
   about 13.6 minutes.
+- An encode made to fit a size limit is now re-checked for its frame rate,
+  counted from the output's frames when the container counts them. An output
+  with more frames per second than the plan counted on fails validation
+  instead of passing with fewer bits per frame than the quality floor allows.
+  A rate the plan states must be met; a rate measured on the source may come
+  out higher only when the picture still got the floor's bits (D-048).
+- CLI video encodes on FFmpeg before 7.1 no longer repeat frames. Those
+  versions wrote MP4 at a constant rate, padding a variable-rate recording
+  with copies of its frames up to the source's nominal rate, which the size
+  plan never counted on. The desktop app's bundled FFmpeg was not affected.
+  On those versions a silent clip that ends on a long still now comes out
+  shorter and is refused, as it already was on FFmpeg 7.1 and newer.
+- In the web app, a video's frame rate, frame count, and sound bitrate are
+  measured over the whole track, the same way the output is re-checked.
+  Before, an MKV or WebM frame rate and every sound bitrate came from the
+  first 120 packets, so a recording that opens on a still or silent screen
+  read slower or lighter than it is. This reads every packet header: about a
+  second for a 138 MB recording, a few seconds for an hour at 60 fps. Files
+  over 1 GB, which the browser can't change anyway, are still sampled.
+- A file already under its size limit that still needs re-encoding (HEVC, for
+  example) and is too long for the encode to fit is refused with advice to
+  trim it or pick a destination that allows a larger file, instead of "no
+  proven plan". The web and desktop apps now show this advice, and the advice
+  for a file over its limit, beside the failed checks.
+- A file under its size limit whose sound must still become AAC (FLAC, or
+  Opus beside H.264 video) now runs the sound's bitrate ladder against that
+  limit, instead of encoding once at 160 kbit/s and possibly failing
+  validation. An audio file that can't fit even at the lowest sound quality
+  is refused before anything runs.
 - A file opened while offline, before the tools have loaded, says the device is
   offline instead of "The local image worker stopped unexpectedly", and the
   engine retries its load instead of failing for the rest of the visit.
 - A file the browser can't read (moved or deleted after you chose it, or a
   cloud file that isn't on the device yet) is refused in plain words instead of
   leaving the page silent.
+- The desktop app's Setup window shows one scroll bar. It showed two side by side.
 
 ## [1.0.0-rc.1] - first 1.0 candidate
 

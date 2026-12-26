@@ -3,9 +3,14 @@ export interface DecodedHeic {
   rgba: Uint8Array;
   width: number;
   height: number;
+  /** The photo's own color profile. Without it the pixels are already standard sRGB. */
+  icc?: Uint8Array;
+  /** The file also holds an HDR gain map or depth, which these pixels leave out. */
+  extraPictures: boolean;
 }
 
 interface HeifImage {
+  handle: { $$: { ptr: number } };
   get_width(): number;
   get_height(): number;
   display(
@@ -32,6 +37,12 @@ export function requireSingleHeicImage<T extends { free?: () => void }>(images: 
 
 interface LibHeif {
   HeifDecoder: new () => { decode(bytes: Uint8Array): HeifImage[] };
+  HEAPU8: Uint8Array;
+  _malloc(size: number): number;
+  _free(pointer: number): void;
+  _heif_image_handle_get_raw_color_profile_size(handle: number): number;
+  _heif_image_handle_get_raw_color_profile(result: number, handle: number, out: number): void;
+  _heif_image_handle_get_number_of_auxiliary_images(handle: number, filter: number): number;
 }
 
 export class HeicDecodeFailure extends Error {
@@ -52,6 +63,28 @@ export function decodedRgbaLength(width: number, height: number, maxPixels: numb
     );
   }
   return pixels * 4;
+}
+
+/** Leaves transparency out of the count of extra pictures, because the main picture includes it. */
+const WITHOUT_ALPHA = 2;
+
+/**
+ * iPhone photos are in Display P3 and look dull when read as sRGB. libheif-js has no method for the
+ * profile, so this calls the C function, which first writes a 12-byte result struct.
+ * ponytail: only an embedded ICC profile. A HEIC that just names Display P3 (nclx) reads as sRGB.
+ */
+function colorProfile(libheif: LibHeif, image: HeifImage): Uint8Array | undefined {
+  const handle = image.handle.$$.ptr;
+  const size = libheif._heif_image_handle_get_raw_color_profile_size(handle);
+  if (size === 0) return undefined;
+  const result = libheif._malloc(12 + size);
+  try {
+    libheif._heif_image_handle_get_raw_color_profile(result, handle, result + 12);
+    const succeeded = libheif.HEAPU8.subarray(result, result + 4).every((byte) => byte === 0);
+    return succeeded ? libheif.HEAPU8.slice(result + 12, result + 12 + size) : undefined;
+  } finally {
+    libheif._free(result);
+  }
 }
 
 export async function decodeSingleHeic(
@@ -77,7 +110,11 @@ export async function decodeSingleHeic(
     throw error;
   }
   const data = new Uint8ClampedArray(rgbaLength);
+  let icc: Uint8Array | undefined;
+  let extraPictures: boolean;
   try {
+    icc = colorProfile(libheif, image);
+    extraPictures = libheif._heif_image_handle_get_number_of_auxiliary_images(image.handle.$$.ptr, WITHOUT_ALPHA) > 0;
     await new Promise<void>((resolve, reject) => {
       image.display({ data, width, height }, (displayed) => {
         if (displayed) resolve();
@@ -94,5 +131,5 @@ export async function decodeSingleHeic(
   } finally {
     image.free?.();
   }
-  return { rgba: new Uint8Array(data.buffer), width, height };
+  return { rgba: new Uint8Array(data.buffer), width, height, icc, extraPictures };
 }

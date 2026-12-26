@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::io::Cursor;
 use std::sync::{
     Arc,
@@ -6,7 +7,7 @@ use std::sync::{
 
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
-use image::{ColorType, DynamicImage, GenericImageView, ImageFormat as EncoderFormat};
+use image::{ColorType, DynamicImage, GenericImageView, ImageFormat as EncoderFormat, RgbImage};
 use serde::{Deserialize, Serialize};
 
 use crate::adapt::AdaptationStatus;
@@ -17,14 +18,16 @@ use crate::constraints::{ConstraintSet, ConstraintValue, Field, Operator};
 use crate::contract::ImageAdaptPlanSchema;
 use crate::error::{Error, ErrorCode, Result};
 use crate::image::{
-    artifact_from_bytes, contains_image_metadata, decode_oriented, enforce_decoded_limit,
-    jpeg_is_multi_image,
+    DecodedImage, METADATA_NOTE, artifact_from_bytes, contains_image_metadata,
+    enforce_decoded_limit, enforce_encoded_limit, inspect_image, open_image,
 };
 use crate::plan::{
     ExpectedFact, ExpectedValue, PLANNER_VERSION, Plan, PlanReason, PlanStep, PreservationClaim,
     StepTarget,
 };
 
+const BEST_JPEG_QUALITY: u8 = 95;
+const LOWEST_JPEG_QUALITY: u8 = 50;
 const MAX_JPEG_ENCODINGS: u8 = 12;
 const MAX_DIMENSION_REDUCTIONS: u8 = 3;
 
@@ -267,7 +270,9 @@ pub fn plan_image_adaptation(
         .format
         .clone()
         .ok_or_else(|| no_plan("image.format_unknown: source format is unknown"))?;
-    if !is_adaptable_source(&source_format) {
+    // This crate cannot read HEIC, so its size is known only when a caller decoded the pixels.
+    let decoded_heic = source_format == ImageFormat::Heif && facts.width.is_some();
+    if !is_adaptable_source(&source_format) && !decoded_heic {
         return Err(no_plan(
             "image.format_unsupported: only JPEG, PNG, still WebP, TIFF, BMP, and GIF inputs can be adapted",
         ));
@@ -281,41 +286,63 @@ pub fn plan_image_adaptation(
         .height
         .ok_or_else(|| no_plan("image.height_unknown: source height is unknown"))?;
     let source_alpha = facts.alpha.unwrap_or(false);
-    let allowed_formats = allowed_formats(constraints)?;
-    let target_format = choose_format(&source_format, source_alpha, &allowed_formats)?;
+    let noop = check(artifact, constraints).compatible && !first_frame_required;
     let width_range = dimension_range(constraints, Field::ImageWidth)?;
     let height_range = dimension_range(constraints, Field::ImageHeight)?;
     let (target_width, target_height) =
         choose_dimensions(source_width, source_height, width_range, height_range);
     enforce_decoded_limit(target_width, target_height)?;
-    let crop_required = !same_aspect(source_width, source_height, target_width, target_height);
+    let source_size = (source_width, source_height);
+    let target_size = (target_width, target_height);
+    let crop_required = if width_range.exact.is_some() && height_range.exact.is_some() {
+        !same_aspect(source_width, source_height, target_width, target_height)
+    } else {
+        // Fitting one side rounds the other to a whole pixel, which does not make another shape.
+        !aspect_kept(source_size, target_size, 1)
+    };
     let max_bytes = crate::media_fit::file_bytes_limit(constraints);
+    let target_format = if noop {
+        source_format.clone()
+    } else {
+        // PNG and WebP are written lossless here. An enlarged picture, or a WebP that was lossy, then
+        // takes more bytes than its source had, up to what its raw pixels take.
+        let may_grow = source_format == ImageFormat::Webp || target_width > source_width;
+        let raw_bytes = u64::from(target_width) * u64::from(target_height) * 3;
+        let too_big = max_bytes
+            .is_some_and(|limit| artifact.byte_length > limit || may_grow && raw_bytes > limit);
+        let allowed = allowed_formats(constraints)?;
+        choose_format(&source_format, source_alpha, too_big, &allowed)?
+    };
     let min_bytes = crate::media_fit::file_bytes_floor(constraints);
-    if min_bytes.is_some_and(|floor| artifact.byte_length < floor) {
+    // With nothing else to change, another encode would only add bytes.
+    let only_size_is_wrong = target_format == source_format && target_size == source_size;
+    if only_size_is_wrong && min_bytes.is_some_and(|floor| artifact.byte_length < floor) {
         return Err(no_plan(
             "image.below_minimum_size: the file is smaller than this destination's minimum size, and Fitifact does not pad files",
         ));
     }
-    let noop = check(artifact, constraints).compatible && !first_frame_required;
     let proportional_reduction_allowed = max_bytes.is_some()
         && width_range.exact.is_none()
         && height_range.exact.is_none()
         && width_range.min <= 1
         && height_range.min <= 1;
-    let reduction_may_be_needed = proportional_reduction_allowed
-        && max_bytes.is_some_and(|limit| artifact.byte_length > limit);
 
     let mut preservation = Vec::new();
     if target_format == source_format {
         preservation.push(ImagePreservationClaim::SourceFormat);
     }
-    if target_width == source_width && target_height == source_height && !reduction_may_be_needed {
+    // A new encode can take more bytes than its source, and then the limit costs pixels.
+    if target_size == source_size && (noop || !proportional_reduction_allowed) {
         preservation.push(ImagePreservationClaim::Dimensions);
     }
     if !crop_required {
         preservation.push(ImagePreservationClaim::AspectRatio);
     }
-    if source_alpha && matches!(target_format, ImageFormat::Png | ImageFormat::Webp) {
+    // A crop may leave out everything that was transparent.
+    if source_alpha
+        && !crop_required
+        && matches!(target_format, ImageFormat::Png | ImageFormat::Webp)
+    {
         preservation.push(ImagePreservationClaim::Alpha);
     }
 
@@ -339,9 +366,8 @@ pub fn plan_image_adaptation(
     let mut warnings = quality_warnings.clone();
     warnings.extend(upscale_warnings.clone());
     if !noop {
-        warnings.push(
-            "EXIF orientation will be applied and remaining metadata will be stripped.".into(),
-        );
+        warnings.push(METADATA_NOTE.into());
+        warnings.extend(artifact.inspection.warnings.iter().cloned());
     }
     if crop_required {
         warnings.push("Cropping requires an explicit crop rectangle and consent.".into());
@@ -449,14 +475,9 @@ pub fn execute_image_adaptation(
     options: &ImageAdaptOptions,
     cancellation: &dyn CancellationSignal,
 ) -> Result<ImageAdaptExecution> {
-    execute_image_adaptation_with_provider(
-        input,
-        constraints,
-        plan,
-        options,
-        cancellation,
-        &BuiltinImageProvider,
-    )
+    cancelled(cancellation)?;
+    let (source, decoded) = open_image(None, input)?;
+    execute_decoded_image_adaptation(source, decoded, constraints, plan, options, cancellation)
 }
 
 pub fn execute_image_adaptation_with_provider(
@@ -468,13 +489,41 @@ pub fn execute_image_adaptation_with_provider(
     provider: &dyn ImageAdaptProvider,
 ) -> Result<ImageAdaptExecution> {
     cancelled(cancellation)?;
-    if jpeg_is_multi_image(input) {
-        return Err(Error::new(
-            ErrorCode::InspectionUnsupported,
-            "image.multi_image_unsupported: multi-image inputs are unsupported",
-        ));
-    }
     let source = artifact_from_bytes(None, input)?;
+    execute_from_source(source, constraints, plan, options, cancellation, || {
+        provider.render(input, plan, options, cancellation)
+    })
+}
+
+/// Adapts a picture that is already decoded. `source` describes the file the person chose, which
+/// for HEIC is one this crate cannot decode itself.
+pub fn execute_decoded_image_adaptation(
+    source: Artifact,
+    decoded: Option<DecodedImage>,
+    constraints: &ConstraintSet,
+    plan: &ImageAdaptPlan,
+    options: &ImageAdaptOptions,
+    cancellation: &dyn CancellationSignal,
+) -> Result<ImageAdaptExecution> {
+    execute_from_source(source, constraints, plan, options, cancellation, || {
+        let decoded = decoded.ok_or_else(|| {
+            Error::new(
+                ErrorCode::ExecutionFailed,
+                "image.pixels_missing: this image was not decoded",
+            )
+        })?;
+        render(decoded, plan, options, cancellation)
+    })
+}
+
+fn execute_from_source(
+    source: Artifact,
+    constraints: &ConstraintSet,
+    plan: &ImageAdaptPlan,
+    options: &ImageAdaptOptions,
+    cancellation: &dyn CancellationSignal,
+    render: impl FnOnce() -> Result<ImageProviderOutput>,
+) -> Result<ImageAdaptExecution> {
     let expected = plan_image_adaptation(&source, constraints)?;
     if &expected != plan {
         return Err(Error::new(
@@ -500,26 +549,27 @@ pub fn execute_image_adaptation_with_provider(
     }
     validate_crop(plan, options)?;
     validate_first_frame(plan, options)?;
-    let rendered = provider.render(input, plan, options, cancellation)?;
+    let rendered = render()?;
     cancelled(cancellation)?;
-    let output_artifact = artifact_from_bytes(None, &rendered.bytes)?;
+    let (output_artifact, _) = inspect_image(None, &rendered.bytes)?;
     let report = check(&output_artifact, constraints);
     let output_facts = output_artifact
         .image
         .as_ref()
         .ok_or_else(validation_failed)?;
     let output_dimensions = output_facts.width.zip(output_facts.height);
+    let source_size = (plan.source_width, plan.source_height);
+    let resized = source_size != (plan.target.width, plan.target.height);
     let dimensions_match_target = plan.target.proportional_reduction_allowed
         || output_dimensions == Some((plan.target.width, plan.target.height));
     let preservation_holds = plan.target.preservation.iter().all(|claim| match claim {
         ImagePreservationClaim::SourceFormat => {
             output_facts.format.as_ref() == Some(&plan.source_format)
         }
-        ImagePreservationClaim::Dimensions => {
-            output_dimensions == Some((plan.source_width, plan.source_height))
-        }
-        ImagePreservationClaim::AspectRatio => output_dimensions.is_some_and(|(width, height)| {
-            same_aspect(plan.source_width, plan.source_height, width, height)
+        ImagePreservationClaim::Dimensions => output_dimensions == Some(source_size),
+        ImagePreservationClaim::AspectRatio => output_dimensions.is_some_and(|output| {
+            let resizes = rendered.stats.dimension_reductions + u8::from(resized);
+            aspect_kept(source_size, output, resizes)
         }),
         ImagePreservationClaim::Alpha => output_facts.alpha == Some(true),
     });
@@ -546,6 +596,7 @@ pub fn execute_image_adaptation_with_provider(
                 .into(),
         );
     }
+    disclosures.extend(source.inspection.warnings.iter().cloned());
     Ok(ImageAdaptExecution {
         status: AdaptationStatus::Adapted,
         source,
@@ -566,100 +617,190 @@ impl ImageAdaptProvider for BuiltinImageProvider {
         options: &ImageAdaptOptions,
         cancellation: &dyn CancellationSignal,
     ) -> Result<ImageProviderOutput> {
-        cancelled(cancellation)?;
-        enforce_decoded_limit(plan.target.width, plan.target.height)?;
-        let mut image = decode_oriented(input)?;
-        cancelled(cancellation)?;
-        if plan.target.crop.required {
-            let crop = options.crop.ok_or_else(|| {
-                Error::new(
-                    ErrorCode::SecurityBlocked,
-                    "image.crop_consent_required: required crop rectangle is missing",
-                )
-            })?;
-            image = crop_image(image, crop, &plan.target.crop)?;
-        }
-        if image.dimensions() != (plan.target.width, plan.target.height) {
-            image = if plan.target.crop.required {
-                image.resize_exact(plan.target.width, plan.target.height, FilterType::Lanczos3)
-            } else {
-                image.resize(plan.target.width, plan.target.height, FilterType::Lanczos3)
-            };
-        }
-        cancelled(cancellation)?;
-        match plan.target.format {
-            ImageFormat::Jpeg => encode_fitted_jpeg(image, plan, cancellation),
-            ImageFormat::Png => encode_fitted_png(image, plan, cancellation),
-            ImageFormat::Webp => encode_fitted_webp(image, plan, cancellation),
-            _ => Err(no_plan(
-                "image.output_format_unsupported: only JPEG, PNG, and WebP can be produced",
-            )),
-        }
+        enforce_encoded_limit(input.len())?;
+        render(
+            DecodedImage::from_bytes(input)?,
+            plan,
+            options,
+            cancellation,
+        )
+    }
+}
+
+fn render(
+    mut decoded: DecodedImage,
+    plan: &ImageAdaptPlan,
+    options: &ImageAdaptOptions,
+    cancellation: &dyn CancellationSignal,
+) -> Result<ImageProviderOutput> {
+    cancelled(cancellation)?;
+    enforce_decoded_limit(plan.target.width, plan.target.height)?;
+    if plan.target.crop.required {
+        let crop = options.crop.ok_or_else(|| {
+            Error::new(
+                ErrorCode::SecurityBlocked,
+                "image.crop_consent_required: required crop rectangle is missing",
+            )
+        })?;
+        decoded.pixels = crop_image(decoded.pixels, crop, &plan.target.crop)?;
+    }
+    let (width, height) = (plan.target.width, plan.target.height);
+    if decoded.pixels.dimensions() != (width, height) {
+        decoded.pixels = decoded
+            .pixels
+            .resize_exact(width, height, FilterType::Lanczos3);
+    }
+    cancelled(cancellation)?;
+    let image = decoded.into_srgb()?;
+    match plan.target.format {
+        ImageFormat::Jpeg => encode_fitted_jpeg(image, plan, cancellation),
+        ImageFormat::Png => encode_fitted_png(image, plan, cancellation),
+        ImageFormat::Webp => encode_fitted_webp(image, plan, cancellation),
+        _ => Err(no_plan(
+            "image.output_format_unsupported: only JPEG, PNG, and WebP can be produced",
+        )),
     }
 }
 
 fn encode_fitted_jpeg(
-    mut image: DynamicImage,
+    image: DynamicImage,
     plan: &ImageAdaptPlan,
     cancellation: &dyn CancellationSignal,
 ) -> Result<ImageProviderOutput> {
+    // Three encodes for each of the four sizes this may try.
+    const TRIES_PER_SIZE: u8 = MAX_JPEG_ENCODINGS / (MAX_DIMENSION_REDUCTIONS + 1);
+    let mut image = image.into_rgb8();
     let mut stats = ImageExecutionStats::default();
-    let qualities = [95_u8, 80, 65, 50];
     let ceiling = plan.target.max_bytes;
     let floor = plan.target.min_bytes.unwrap_or(0);
-    let mut last_size = 0_u64;
-    let mut too_big = None;
-    for quality in qualities {
-        cancelled(cancellation)?;
-        let bytes = encode_jpeg(&image, quality)?;
-        stats.jpeg_encodes += 1;
-        stats.jpeg_quality = Some(quality);
-        last_size = bytes.len() as u64;
-        if ceiling.is_none_or(|limit| last_size <= limit) {
-            if last_size >= floor {
-                return Ok(ImageProviderOutput { bytes, stats });
+    loop {
+        let mut sizes = JpegSizes::of(&image);
+        let mut too_big = None;
+        let mut size = 0;
+        for tries_left in (0..TRIES_PER_SIZE).rev() {
+            cancelled(cancellation)?;
+            let quality = match ceiling {
+                Some(_) if tries_left == 0 => LOWEST_JPEG_QUALITY,
+                Some(limit) => sizes.best_quality(limit, too_big)?,
+                None => BEST_JPEG_QUALITY,
+            };
+            let bytes = encode_jpeg(&image, quality)?;
+            stats.jpeg_encodes += 1;
+            stats.jpeg_quality = Some(quality);
+            size = bytes.len() as u64;
+            if ceiling.is_none_or(|limit| size <= limit) {
+                if size >= floor {
+                    return Ok(ImageProviderOutput { bytes, stats });
+                }
+                return jpeg_into_window(&image, quality, too_big, plan, stats, cancellation);
             }
-            return jpeg_into_window(&image, quality, too_big, plan, stats, cancellation);
+            too_big = Some(quality);
+            if quality == LOWEST_JPEG_QUALITY {
+                break;
+            }
+            sizes.correct(quality, size)?;
         }
-        too_big = Some(quality);
-    }
-    while stats.dimension_reductions < MAX_DIMENSION_REDUCTIONS
-        && stats.jpeg_encodes < MAX_JPEG_ENCODINGS
-        && plan.target.proportional_reduction_allowed
-    {
-        let limit = ceiling.ok_or_else(|| {
-            Error::new(
-                ErrorCode::InputInvalid,
-                "image.plan_invalid: proportional fitting requires a byte ceiling",
-            )
-        })?;
-        let (width, height) = reduced_dimensions(image.dimensions(), last_size, limit);
-        if (width, height) == image.dimensions() {
-            break;
+        let limit = ceiling.unwrap_or(u64::MAX);
+        let (width, height) = reduced_dimensions(image.dimensions(), size, limit);
+        if stats.dimension_reductions == MAX_DIMENSION_REDUCTIONS
+            || !plan.target.proportional_reduction_allowed
+            || (width, height) == image.dimensions()
+        {
+            return Err(no_plan(
+                "image.byte_target_impossible: JPEG cannot meet the byte ceiling at quality 50",
+            ));
         }
-        image = image.resize(width, height, FilterType::Lanczos3);
+        image = DynamicImage::ImageRgb8(image)
+            .resize(width, height, FilterType::Lanczos3)
+            .into_rgb8();
         stats.dimension_reductions += 1;
-        cancelled(cancellation)?;
-        let bytes = encode_jpeg(&image, 50)?;
-        stats.jpeg_encodes += 1;
-        stats.jpeg_quality = Some(50);
-        last_size = bytes.len() as u64;
-        if last_size <= limit {
-            if last_size >= floor {
-                return Ok(ImageProviderOutput { bytes, stats });
+    }
+}
+
+/// Predicts a JPEG's size at any quality from a small part of the picture, so a phone photo takes
+/// one or two full encodes instead of one for every quality tried.
+struct JpegSizes<'a> {
+    sample: Cow<'a, RgbImage>,
+    /// How much larger the picture is than the sample.
+    scale: f64,
+    /// Aims under the limit, by as much as a sample can be wrong.
+    margin: f64,
+}
+
+impl<'a> JpegSizes<'a> {
+    fn of(image: &'a RgbImage) -> Self {
+        // Whole 8-pixel blocks, which is how a JPEG is coded, sixteen at a time: every strip starts
+        // with a jump in brightness that the picture does not have, so short ones predict too much.
+        const STRIP: (u32, u32) = (128, 8);
+        const STRIPS: u32 = 600;
+        let (columns, rows) = (image.width() / STRIP.0, image.height() / STRIP.1);
+        let strips = columns * rows;
+        if strips <= STRIPS {
+            return Self {
+                sample: Cow::Borrowed(image),
+                scale: 1.0,
+                margin: 1.0,
+            };
+        }
+        let mut sample = Vec::with_capacity((STRIPS * STRIP.0 * STRIP.1 * 3) as usize);
+        for number in 0..STRIPS {
+            // Spread evenly, with an offset that keeps them from lining up in columns.
+            let offset = (f64::from(number) * 0.618_034).fract();
+            let strip = (f64::from(number) + offset) * f64::from(strips) / f64::from(STRIPS);
+            let strip = strip as u32;
+            let (left, top) = (strip % columns * STRIP.0, strip / columns * STRIP.1);
+            for y in top..top + STRIP.1 {
+                let start = (y as usize * image.width() as usize + left as usize) * 3;
+                sample.extend_from_slice(&image.as_raw()[start..start + STRIP.0 as usize * 3]);
             }
-            return jpeg_into_window(&image, 50, None, plan, stats, cancellation);
+        }
+        let sample = RgbImage::from_raw(STRIP.0, STRIPS * STRIP.1, sample)
+            .expect("every strip has the same size");
+        Self {
+            scale: pixels(image) / pixels(&sample),
+            sample: Cow::Owned(sample),
+            margin: 0.98,
         }
     }
-    Err(no_plan(
-        "image.byte_target_impossible: JPEG cannot meet the byte ceiling at quality 50",
-    ))
+
+    fn predict(&self, quality: u8) -> Result<f64> {
+        // The tables at the start of a JPEG do not grow with the picture.
+        const HEADER: f64 = 600.0;
+        let size = encode_jpeg(&self.sample, quality)?.len() as f64;
+        Ok((size - HEADER) * self.scale + HEADER)
+    }
+
+    /// The best quality predicted to stay within `limit`, or the lowest one when none is.
+    fn best_quality(&self, limit: u64, too_big: Option<u8>) -> Result<u8> {
+        let limit = limit as f64 * self.margin;
+        let mut low = LOWEST_JPEG_QUALITY;
+        let mut high = too_big.unwrap_or(BEST_JPEG_QUALITY + 1);
+        while high - low > 1 {
+            let quality = low + (high - low) / 2;
+            if self.predict(quality)? <= limit {
+                low = quality;
+            } else {
+                high = quality;
+            }
+        }
+        Ok(low)
+    }
+
+    /// Learns from a full encode, whose size the prediction got wrong.
+    fn correct(&mut self, quality: u8, size: u64) -> Result<()> {
+        self.scale *= size as f64 / self.predict(quality)?;
+        Ok(())
+    }
+}
+
+fn pixels(image: &RgbImage) -> f64 {
+    f64::from(image.width()) * f64::from(image.height())
 }
 
 /// Bisects quality between `low` (under the byte floor) and `high` (over the ceiling, or
 /// untested when `None`) for an encode inside the window. Refuses rather than pads.
 fn jpeg_into_window(
-    image: &DynamicImage,
+    image: &RgbImage,
     mut low: u8,
     high: Option<u8>,
     plan: &ImageAdaptPlan,
@@ -667,7 +808,8 @@ fn jpeg_into_window(
     cancellation: &dyn CancellationSignal,
 ) -> Result<ImageProviderOutput> {
     let floor = plan.target.min_bytes.unwrap_or(0);
-    let mut high = high.unwrap_or(96);
+    let untested_ceiling = high.is_none();
+    let mut high = high.unwrap_or(BEST_JPEG_QUALITY + 1);
     while high - low > 1 && stats.jpeg_encodes < MAX_JPEG_ENCODINGS {
         cancelled(cancellation)?;
         let quality = low + (high - low) / 2;
@@ -683,9 +825,11 @@ fn jpeg_into_window(
             return Ok(ImageProviderOutput { bytes, stats });
         }
     }
-    Err(no_plan(
-        "image.byte_target_impossible: no JPEG quality lands inside the byte window, and Fitifact does not pad files",
-    ))
+    Err(no_plan(if untested_ceiling && high > BEST_JPEG_QUALITY {
+        "image.byte_target_impossible: even at the best JPEG quality, a picture this small is under this destination's minimum size, and Fitifact does not pad files"
+    } else {
+        "image.byte_target_impossible: no JPEG quality lands inside the byte window, and Fitifact does not pad files"
+    }))
 }
 
 fn encode_fitted_png(
@@ -756,14 +900,13 @@ fn encode_fitted_webp(
     Ok(ImageProviderOutput { bytes, stats })
 }
 
-fn encode_jpeg(image: &DynamicImage, quality: u8) -> Result<Vec<u8>> {
-    let rgb = image.to_rgb8();
+fn encode_jpeg(image: &RgbImage, quality: u8) -> Result<Vec<u8>> {
     let mut output = Vec::new();
     JpegEncoder::new_with_quality(&mut output, quality)
         .encode(
-            rgb.as_raw(),
-            rgb.width(),
-            rgb.height(),
+            image.as_raw(),
+            image.width(),
+            image.height(),
             ColorType::Rgb8.into(),
         )
         .map_err(|_| Error::new(ErrorCode::ExecutionFailed, "image.jpeg_encode_failed"))?;
@@ -884,6 +1027,7 @@ fn allowed_formats(constraints: &ConstraintSet) -> Result<Option<Vec<ImageFormat
 fn choose_format(
     source: &ImageFormat,
     source_alpha: bool,
+    too_big: bool,
     allowed: &Option<Vec<ImageFormat>>,
 ) -> Result<ImageFormat> {
     let fallback = match source {
@@ -896,6 +1040,11 @@ fn choose_format(
         return Err(no_plan(
             "image.output_format_unsupported: only JPEG, PNG, and WebP can be produced",
         ));
+    }
+    // A lossless picture only gets smaller by losing pixels. A JPEG keeps a screenshot readable at the
+    // same size.
+    if too_big && !source_alpha && producible.contains(&ImageFormat::Jpeg) {
+        return Ok(ImageFormat::Jpeg);
     }
     if producible.contains(source) {
         return Ok(source.clone());
@@ -1007,6 +1156,14 @@ fn same_aspect(first_width: u32, first_height: u32, second_width: u32, second_he
     let left = u128::from(first_width) * u128::from(second_height);
     let right = u128::from(second_width) * u128::from(first_height);
     left == right
+}
+
+/// Whether proportional resizes kept the shape. Each one rounds a side to a whole pixel, which can
+/// move it by up to half a pixel, so few shapes stay exact once the picture changes size.
+fn aspect_kept(source: (u32, u32), output: (u32, u32), resizes: u8) -> bool {
+    let left = u128::from(output.0) * u128::from(source.1);
+    let right = u128::from(source.0) * u128::from(output.1);
+    left.abs_diff(right) * 2 <= u128::from(source.0.max(source.1)) * u128::from(resizes)
 }
 
 fn crop_aspect_matches(

@@ -9,7 +9,7 @@
     "npm": "11.5.1"
   },
   "scripts": {
-    "build:wasm": "wasm-pack build ../crates/fitifact-wasm --target web --out-dir ../../web/src/wasm --release",
+    "build:wasm": "wasm-pack build ../crates/fitifact-wasm --target web --out-dir ../../web/src/wasm --profile wasm",
     "dev": "vite",
     "lint": "eslint . && tsc --noEmit",
     "test": "vitest run",

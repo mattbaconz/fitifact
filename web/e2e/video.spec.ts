@@ -183,6 +183,20 @@ for (const [name, container] of [
   });
 }
 
+test("a video under its byte limit whose encode cannot fit is told what to do", async ({ page }) => {
+  await page.goto("/");
+  // 12.7 KB of VP9 and Opus over 0.6 s: under this limit as it is, but H.264 at its floor beside
+  // 96 kbit/s AAC needs about 13.4 KB.
+  await customTarget(page, "transcode-vp9-opus.webm", /WEBM/, [
+    ...H264_AAC_MP4,
+    { id: "bytes", field: "file.bytes", op: "lte", value: 12_700 },
+  ]);
+  await expect(
+    page.getByText(/^This file is under the size limit, but it has to be re-encoded.+Trim it, or pick a destination that allows a larger file\.$/),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Adapt and download" })).toHaveCount(0);
+});
+
 test("HDR video is refused before any encoder starts", async ({ page }) => {
   await page.goto("/");
   await dropVideo(page, "refusal-hdr10-hevc-aac.mp4", /MP4/);
@@ -239,6 +253,29 @@ test("with Save-Data on, the video tools load only for a video", async ({ page, 
   await dropVideo(page, "compatible-h264-aac.mp4", /MP4/);
   await expect(page.getByRole("heading", { name: "Already compatible. Nothing changed." })).toBeVisible();
   expect(videoTools(requested)).toBe(true);
+});
+
+test("a video after a photo keeps its place, or asks where it goes", async ({ page }) => {
+  const file = page.locator("input[type=file]");
+  const photo = path.resolve("../fixtures/image/compatible-jpeg.jpg");
+  const clip = path.join(media, "compatible-h264-aac.mp4");
+  const place = page.locator(".requirements-disclosure > summary");
+  const chips = page.locator(".destination-card .destination-chips");
+  await page.goto("/");
+  await file.setInputFiles(photo);
+  await chips.getByRole("button", { name: /Discord/ }).click();
+  await expect(place).toHaveText(/^Discord\s*JPG or PNG or WebP/);
+  await file.setInputFiles(clip);
+  await expect(place).toHaveText(/^Discord\s*Discord free video/);
+  await expect(page.getByRole("heading", { name: "Already compatible. Nothing changed." })).toBeVisible();
+  await file.setInputFiles(photo);
+  await expect(place).toHaveText(/^Discord\s*JPG or PNG or WebP/);
+  await place.click();
+  await chips.getByRole("button", { name: /Web image/ }).click();
+  await expect(place).toHaveText(/^Web image/);
+  await file.setInputFiles(clip);
+  await expect(page.getByRole("heading", { name: "Where does it need to work?" })).toBeVisible();
+  await expect(chips.getByRole("button", { name: /Web image/ })).toBeDisabled();
 });
 
 test("a file dropped offline before the tools load says the device is offline", async ({ page, context, browserName }) => {

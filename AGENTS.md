@@ -34,8 +34,9 @@ open an issue or record it here.
 
 The current public candidate is `1.0.0-rc.1`: a Rust workspace containing the
 `fitifact` library, `fitifact-cli` binary, and `fitifact-wasm` bindings plus the
-D-026/D-028 static consumer image product. The `0.1.0-rc.1` freeze SHA remains the
-media-only D-020 boundary. The CLI uses `ffmpeg`/`ffprobe` from `PATH`. The
+D-026/D-028 static consumer image product. `packages/fitifact` puts the photo
+engine in other sites' upload boxes (D-049); it is private and not published.
+The `0.1.0-rc.1` freeze SHA remains the media-only D-020 boundary. The CLI uses `ffmpeg`/`ffprobe` from `PATH`. The
 desktop app ships those binaries as sidecars (resolve env, then next to the
 executable, then PATH). Images use an in-process Rust provider and must
 not construct `FfmpegProvider`. ffmpeg.wasm is still forbidden.
@@ -57,7 +58,10 @@ The executable adaptation catalog is deliberately small:
 - JPEG/PNG/still WebP that already satisfies the confirmed image target is a no-op;
 - JPEG/PNG/still WebP/TIFF/BMP/GIF/single-image HEIC can be adapted in-process
   under D-026/D-029 format, byte, dimension, crop, and first-frame constraints
-  to JPEG or PNG, plus WebP when the confirmed target names it;
+  to JPEG or PNG, plus WebP when the confirmed target names it; photos open up to
+  25 megapixels, a changed photo's colors are converted to sRGB, and a PNG or WebP
+  without transparency becomes a JPEG when the target takes one and a lossless
+  copy could break the byte limit (D-049);
 - in the web app (D-037), video gets the no-op check, the MOV/MKV/WebM
   H.264+AAC remux to MP4, and the H.264 video transcode (scale-to-fit, the same
   bitrate ladder and quality floor, AAC copied or encoded) through the
@@ -83,14 +87,18 @@ on destination names.
 Images beyond this still-image matrix, mobile
 shells, managed APIs/cloud execution, ffmpeg.wasm, registry publishing, OS
 signing, package-manager formulae, and telemetry/network activity are
-deferred. A Chrome MV3 extension in `apps/extension/` (D-047) holds a video
-over the cap on discord.com, mail.google.com, or web.whatsapp.com before the
-page sees it, fits it with the web app's worker, and hands the page only a
-validated output or the untouched original. Its only permission is `storage`
-(the declared Discord plan) plus those three content-script hosts; its CSP
-allows no connection beyond its own files. Firefox, images, paste, and a
-context menu are not in it yet. The public web app is static hosting only; it adds no server or
-upload path. Its home is `https://fitifact.com/` on Vercel (D-046):
+deferred. A Chrome MV3 extension in `apps/extension/` holds a file before a page
+sees it, fits it with the web app's worker, and hands the page only a validated
+output or the untouched original. On discord.com, mail.google.com, and
+web.whatsapp.com it holds a video over the cap (D-047). On any page where the
+person opens its popup it also holds photos (D-050): the rule comes only from
+the box's `accept`, the words next to it, the page's own complaint, or what the
+person types, the card quotes the words it read, and no code or list may name a
+site for it. Its permissions are `activeTab` and `scripting` for that one page
+and `storage` for the declared Discord plan, plus the three content-script
+hosts; its CSP allows no connection beyond its own files. Firefox, paste, frames
+inside a page, and a context menu are not in it yet. The public web app is
+static hosting only; it adds no server or upload path. Its home is `https://fitifact.com/` on Vercel (D-046):
 `vercel.json` carries only headers, redirects, and URL rules, never functions,
 rewrites to other origins, analytics, or Speed Insights. GitHub Pages only
 serves `scripts/pages-redirect.html`, which sends old `/fitifact/` links to the
@@ -149,6 +157,15 @@ web surface for the still-image matrix and browser video stream copy and
 WebCodecs H.264 encode (Mediabunny in a worker chunk warmed after page load), and a thin Tauri 2 host in
 `apps/desktop/` that reuses that UI. The desktop package stays out of the
 workspace lockfile.
+
+`packages/fitifact` (D-049) builds the same `fitifact-wasm` crate and the web
+app's HEIC decoder into a browser package for other sites: `fitifact/auto` for
+plain file inputs, `fitifact/react-dropzone`, and `fit(file, rules)`. The rules
+come only from the page that uses it, never from a destination profile. It never
+crops or drops frames, says what it changed, and hands on the original with the
+reason when a photo can't fit. The engine and the decoder run in workers that
+start only for a photo that needs them, and its build writes the third-party
+notices from the crates that ship.
 
 Picture format, bit depth, and HDR are profile constraints like any other; only
 a video encode satisfies them, and HDR is tone-mapped to SDR only when the

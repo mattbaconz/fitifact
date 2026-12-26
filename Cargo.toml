@@ -15,3 +15,10 @@ publish = false
 [profile.dist]
 inherits = "release"
 lto = "thin"
+
+# The browser engine. One code unit and full LTO make it about twice as fast and smaller. WASM SIMD
+# would save roughly another third, but photos would then fail in Safari before 16.4.
+[profile.wasm]
+inherits = "release"
+lto = "fat"
+codegen-units = 1

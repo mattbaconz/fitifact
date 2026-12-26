@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: slack/file-image
 name: Slack file image
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -39,11 +39,11 @@ sources:
   - id: src-files
     type: official-doc
     url: https://slack.com/help/articles/201330736-Add-files-to-Slack
-    observed_at: 2026-10-17
-    note: "\"You can add files up to 1GB in size.\" An image preview \"will only display inline if it's smaller than 25,000 pixels on the longest side, and less than 45 million pixels total\"; Fitifact enforces the edge limit but cannot yet check the pixel total."
+    observed_at: 2026-12-25
+    note: "\"Members and guests can add files up to 1GB in size.\" An image preview \"will only display inline if it's smaller than 25,000 pixels on the longest side, and less than 45 million pixels total\"; Fitifact enforces the edge limit, and it reads no image over 25 million pixels, so the total always holds."
   - id: src-fitifact-image
     type: fitifact-rule
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Fitifact rule: Slack lists no image formats. These are common web image formats that browsers preview."
 
 tests:
@@ -51,6 +51,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed."
   - revision: 2
     date: 2026-10-17
     change: "Added a 24,999-pixel limit on each side, because Slack shows an image inline only when its longest side is under 25,000 pixels."

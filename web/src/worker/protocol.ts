@@ -6,6 +6,7 @@ export type WorkerRequest =
   | { id: number; type: "compile_constraints"; constraintsJson: string }
   | { id: number; type: "compile_profile"; profileId: string }
   | { id: number; type: "inspect"; file: File }
+  | { id: number; type: "check"; constraintsJson: string }
   | { id: number; type: "plan"; constraintsJson: string }
   | { id: number; type: "replan"; previousConstraintsJson: string; constraintsJson: string }
       | { id: number; type: "adapt"; constraintsJson: string; crop: CropRectangle | null; firstFrameConsent: boolean }

@@ -50,12 +50,12 @@ Every result has `status`, `output` (the saved file, or null), `summary`, and `d
 
 | Destination | For | What Fitifact checks |
 | --- | --- | --- |
-| `anthropic/vision` | Images sent to the Claude API | JPEG, PNG, GIF, or WebP; at most 8000 × 8000 pixels; base64 text at most 10,000,000 characters |
-| `anthropic/vision-cloud` | Claude on Amazon Bedrock or Google Cloud | The same formats and pixels; base64 text at most 5,000,000 characters |
-| `openai/vision` | Images sent to the OpenAI API | JPEG, PNG, WebP, or GIF; base64 text within the 512 MB request limit |
-| `openai/transcription` | Audio sent to OpenAI transcription | MP3, MP4 (including M4A), WAV, or WebM; at most 25,000,000 bytes |
+| `anthropic/vision` | Images sent to the Claude API, or to Claude on Google Cloud | JPEG, PNG, GIF, or WebP; at most 8000 × 8000 pixels; base64 text at most 10,000,000 characters |
+| `anthropic/vision-cloud` | Images sent to Claude on Amazon Bedrock | The same formats and pixels; base64 text at most 5,000,000 characters |
+| `openai/vision` | Images sent to the OpenAI API | JPEG, PNG, or WebP; base64 text within the 512 MB request limit |
+| `openai/transcription` | Audio sent to OpenAI transcription | FLAC, MP3, MP4 (including M4A), OGG, WAV, or WebM; at most 25,000,000 bytes |
 
-Each rule links to the provider's documentation; `list_destinations` with an `id` returns the link and notes. Where a provider states "10 MB", Fitifact uses the smaller reading, 10,000,000. Limits that depend on the model, or on how many images one request carries, are not modeled, and the notes say so.
+Each rule links to the provider's documentation; `list_destinations` with an `id` returns the link and notes. Where a provider states "10 MB", Fitifact uses the smaller reading, 10,000,000. Limits that depend on the model, or on how many images one request carries, are not modeled, and the notes say so. OpenAI also takes GIFs that don't move, but Fitifact's rules can't tell them from moving ones, so `openai/vision` leaves GIF out.
 
 ## Base64 size
 

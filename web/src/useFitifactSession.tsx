@@ -60,6 +60,7 @@ import {
   familyForProfile,
   familyFromQuery,
   profileForFamily,
+  profileForKind,
   resolveProfile,
   sameAsLastTimeCopy,
   usingDestinationCopy,
@@ -74,6 +75,7 @@ import {
   describeMediaActions,
   describeProblems,
   describeProblemsFromChecks,
+  describeSizeRefusal,
   describeVerified,
   inspectLine,
   leftoverNote,
@@ -855,11 +857,14 @@ export function useFitifactSession() {
       await applyProfileId(setupProfile, operation, true);
       return;
     }
-    const profile = activeProfileRef.current;
+    const active = activeProfileRef.current;
+    const profile = active && profileForKind(active, currentSetup.discordCap, kind);
     if (profile) {
       await applyProfileId(profile, operation, true);
       return;
     }
+    // That place doesn't take this kind of file, so the question is open again.
+    if (active) forgetTarget();
     const confirmed = confirmedRef.current;
     if (confirmed?.includes("fitifact.constraints/v1")) {
       await runPlan(confirmed, operation);
@@ -919,16 +924,21 @@ export function useFitifactSession() {
     }, 400);
   }
 
+  function forgetTarget() {
+    setTarget(null);
+    setConfirmedConstraintsJson(null);
+    confirmedRef.current = null;
+    setDesktopTarget(null);
+    setActiveProfile(null);
+    activeProfileRef.current = null;
+  }
+
   function editRequirements(value: string, immediate = false) {
     parseGen.current += 1;
     ++operationRef.current;
     setRequirements(value);
     setParsed(null);
-    setTarget(null);
-    setConfirmedConstraintsJson(null);
-    setDesktopTarget(null);
-    setActiveProfile(null);
-    activeProfileRef.current = null;
+    forgetTarget();
     setTargetDirty(false);
     setEditingTarget(false);
     setAppliedFromLastUsed(false);
@@ -1087,14 +1097,15 @@ export function useFitifactSession() {
       mediaPathRef.current = path;
       setMediaArtifact(artifact);
       const nativeTarget = desktopTarget ?? desktopTargetFromText(requirements);
-      if (nativeTarget && !constraintsLookLikeImage(confirmedRef.current)) {
+      const kind = fileKindFromArtifact(artifact) ?? "video";
+      const sameKind =
+        !nativeTarget?.profile ||
+        profileForKind(nativeTarget.profile, setupRef.current.discordCap, kind) === nativeTarget.profile;
+      if (nativeTarget && sameKind && !constraintsLookLikeImage(confirmedRef.current)) {
         setDesktopTarget(nativeTarget);
         await runDesktopPlan(nativeTarget, operation);
       } else {
-        await maybeApplyAfterInspect(
-          fileKindFromArtifact(artifact) ?? "video",
-          operation,
-        );
+        await maybeApplyAfterInspect(kind, operation);
       }
     } catch (caught) {
       if (operation !== operationRef.current) return;
@@ -1818,7 +1829,7 @@ export function useFitifactSession() {
   const problems = plan
     ? describeProblems(plan)
     : mediaChecks
-      ? describeProblemsFromChecks(mediaChecks)
+      ? [...describeProblemsFromChecks(mediaChecks), ...describeSizeRefusal(mediaOutcome?.blocking)]
       : (mediaOutcome?.blocking?.map((item) => item.message) ?? []);
   const actions = plan
     ? describeActions(plan, state === "adapted")

@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
+import { HEIC_LICENSE, notices } from "../../scripts/notices.mjs";
 import { contentSites, SITES } from "./src/sites";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+const mediabunny = JSON.parse(
+  readFileSync(new URL("../../web/node_modules/mediabunny/package.json", import.meta.url), "utf8"),
+) as { version: string };
 const hosts = Object.keys(SITES).map((host) => `https://${host}/*`);
 const ICONS = ["32x32.png", "64x64.png", "128x128.png"];
 
@@ -18,7 +23,7 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  `frame-ancestors ${Object.keys(SITES).map((host) => `https://${host}`).join(" ")}`,
+  "frame-ancestors http: https:",
 ].join("; ");
 
 function manifest(): Plugin {
@@ -44,18 +49,58 @@ function manifest(): Plugin {
             version: pkg.version.split("-")[0],
             version_name: pkg.version,
             description:
-              "Fits a video to Discord, Gmail, or WhatsApp Web before it uploads. Everything runs on your device.",
+              "Makes a photo fit the upload box you're looking at, and videos fit Discord, Gmail, and WhatsApp Web. Runs on your device.",
+            // The first Chrome where the card's address can change with every session.
+            minimum_chrome_version: "130",
             icons,
             action: { default_title: "Fitifact", default_popup: "popup.html", default_icon: icons },
-            permissions: ["storage"],
+            // A click on Fitifact's button opens that one tab to it. It asks for no other site.
+            permissions: ["activeTab", "scripting", "storage"],
             content_scripts: [{ matches: hosts, js: ["content.js"], run_at: "document_start" }],
-            web_accessible_resources: [{ resources: ["panel.html"], matches: hosts }],
+            // Any page can hold the card, so no page may find out that Fitifact is there before it opens.
+            web_accessible_resources: [{ resources: ["panel.html"], matches: ["http://*/*", "https://*/*"], use_dynamic_url: true }],
             content_security_policy: { extension_pages: CSP },
+            // On a page with cross-origin isolation, the card can't start its engine without this.
+            cross_origin_embedder_policy: { value: "require-corp" },
           },
           null,
           2,
         ),
       });
+    },
+  };
+}
+
+function licenses(): Plugin {
+  const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+  return {
+    name: "fitifact-licenses",
+    generateBundle() {
+      const files = {
+        LICENSE: readFileSync(at("../../LICENSE")),
+        "LICENSE-libheif": readFileSync(HEIC_LICENSE),
+        "THIRD_PARTY_NOTICES.md": notices({
+          heic: "assets/wasm-bundle-*.js",
+          heicChanges: "The JavaScript around it is minified.",
+          engine: "assets/fitifact_wasm_bg-*.wasm and its JavaScript in assets/fitifact_wasm-*.js",
+          rebuild: "apps/extension",
+          others: [
+            {
+              title: "Video tools, in assets/media-*.js",
+              text: `Mediabunny ${mediabunny.version}, unchanged, under the Mozilla Public License 2.0 at the end of this file. Its source\nis in https://www.npmjs.com/package/mediabunny/v/${mediabunny.version} and https://github.com/Vanilagy/mediabunny.`,
+              name: `Mediabunny ${mediabunny.version}`,
+              license: at("../../web/node_modules/mediabunny/LICENSE"),
+            },
+            {
+              title: "Fonts, in assets/geist-*.woff2 and assets/geist-mono-*.woff2",
+              text: "Geist Sans and Geist Mono, copyright 2024 The Geist Project Authors, under the SIL Open Font License 1.1 at the\nend of this file. Source: https://github.com/vercel/geist-font.",
+              name: "Geist Sans and Geist Mono",
+              license: at("../../web/public/brand/GEIST-LICENSE.txt"),
+            },
+          ],
+        }),
+      };
+      for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: "asset", fileName, source });
     },
   };
 }
@@ -75,10 +120,9 @@ export default defineConfig(({ mode }) =>
       }
     : {
         publicDir: false,
-        plugins: [manifest()],
+        plugins: [manifest(), licenses()],
         define: {
-          // Video only (D-047): leave the lazy HEIC decoder out of the package.
-          __FITIFACT_HEIC_APPROVED__: "false",
+          __FITIFACT_HEIC_APPROVED__: "true",
           __FITIFACT_VERSION__: JSON.stringify(pkg.version),
         },
         build: {

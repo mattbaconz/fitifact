@@ -28,22 +28,58 @@
     <link rel="stylesheet" href="%BASE_URL%brand/components.css" />
     <script src="%BASE_URL%brand/theme.js"></script>
     <link rel="preload" href="%BASE_URL%brand/geist.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="%BASE_URL%boot.css" />
     <title>Fitifact - make your file work there</title>
   </head>
   <body>
     <div id="root">
-      <div class="boot">
-        <header class="boot-header">Fitifact</header>
-        <p class="boot-job">Make your file work there.</p>
-        <p class="boot-limits">max 32 MiB or 24 megapixels</p>
-        <div class="boot-drop">
-          <p>Drop a file</p>
-          <p>Photos · JPEG PNG WebP HEIC TIFF BMP GIF · max 32 MiB or 24 megapixels</p>
-        </div>
+      <!-- The first paint: the same boxes as the app's own, so nothing moves when it starts. -->
+      <div class="app-shell is-idle boot">
+        <header class="site-header">
+          <span class="wordmark">
+            <svg class="brand-mark" viewBox="0 0 384 398" width="21" height="22" fill="currentColor" aria-hidden="true">
+              <path d="M50 3H143V70H72V113H143V180H72V395H2V51A48 48 0 0 1 50 3Z" />
+              <path d="M162 70H232V113H280L290 145L280 180H232V395H162V70Z" />
+              <path d="M311 329H381V395H311V329Z" />
+            </svg>
+            <span>Fitifact</span>
+          </span>
+        </header>
+        <main>
+          <div class="scene">
+            <div class="words intro-copy">
+              <h1>
+                Make your file
+                <br class="desktop-break" /> work there.
+              </h1>
+              <p class="intro-description">
+                Say where it’s going. Fitifact makes the smallest change that fits, then
+                checks it. Already fits? Nothing changes.
+              </p>
+              <p class="local-note"><span aria-hidden="true">↳</span> Your file stays on this device.</p>
+            </div>
+            <section class="stage">
+              <div class="frame is-glass">
+                <div class="invitation">
+                  <svg class="drop-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12" />
+                    <path d="M7 10l5 5 5-5" />
+                    <path d="M5 19h14" />
+                  </svg>
+                  <p>Drop a file</p>
+                  <span class="ft-btn button-label">Choose a file</span>
+                  <noscript>Fitifact runs in this browser with JavaScript on. Nothing is uploaded.</noscript>
+                </div>
+              </div>
+              <span class="ft-btn ft-btn-text drop-sample"><span>Try a sample image</span> <span>↗</span></span>
+              <p class="formats">
+                Photos and video · JPEG PNG WebP HEIC TIFF BMP GIF · MP4 MOV WebM MKV · photos up to
+                32 MiB or 25 megapixels · Audio and HDR video on desktop.
+              </p>
+            </section>
+          </div>
+        </main>
       </div>
     </div>
-    <noscript>Fitifact runs in this browser with JavaScript on. Nothing is uploaded.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

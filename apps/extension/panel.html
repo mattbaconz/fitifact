@@ -10,24 +10,28 @@
     <script type="module" src="./src/panel.ts"></script>
   </head>
   <body>
-    <main class="sheet ft-card" id="sheet">
+    <main class="sheet" id="sheet">
+      <canvas class="aura" id="aura" aria-hidden="true"></canvas>
       <header class="bar">
-        <img class="mark" src="../../web/public/ft-mark.svg" alt="" width="18" height="18" />
-        <span class="brand">Fitifact</span>
-        <span class="count ft-numeric" id="count" hidden></span>
-        <select class="ft-field plan" id="plan" aria-label="Your Discord plan" hidden></select>
+        <img src="../../web/public/ft-mark.svg" alt="Fitifact" width="20" height="20" />
+        <span class="ft-numeric" id="count" hidden></span>
       </header>
-      <section class="status" aria-live="polite">
+      <div class="hero">
+        <div class="photo" id="photo">
+          <div class="pictures" id="pictures"></div>
+          <div class="tile" aria-hidden="true"><img src="../../web/public/ft-mark.svg" alt="" /></div>
+          <input class="window" type="range" id="position" min="0" max="100" value="50" hidden />
+          <svg class="trace" id="progress" role="progressbar" aria-label="Progress"><rect pathLength="100" /></svg>
+          <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path id="badge" /></svg>
+        </div>
+      </div>
+      <section class="status" id="status" aria-live="polite">
         <h1 id="title">Fitifact</h1>
         <p class="name" id="name" hidden></p>
         <p class="facts ft-numeric" id="facts" hidden></p>
+        <ul class="pairs ft-numeric" id="pairs" hidden></ul>
+        <ul class="list ft-numeric" id="list" hidden></ul>
         <p class="detail" id="detail" hidden></p>
-        <dl class="rows" id="rows" hidden></dl>
-        <div class="progress" id="progress" role="progressbar" aria-label="Progress" hidden><div class="fill" id="fill"></div></div>
-        <p class="ft-notice note" id="notice" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="notice-icon" /></svg>
-          <span id="notice-text"></span>
-        </p>
       </section>
       <div class="choose" id="choose" hidden>
         <label class="field">
@@ -37,13 +41,26 @@
         <button class="ft-btn ft-btn-block" type="button" id="pick">Choose a video</button>
         <input id="file" type="file" accept="video/*,.mkv,.mov" hidden />
       </div>
+      <form id="rule" hidden>
+        <label class="field">
+          <span>What the upload takes</span>
+          <input class="ft-field" id="words" maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="warning" />
+        </label>
+        <p class="warning" id="warning" role="status" hidden></p>
+      </form>
       <div class="actions">
-        <button class="ft-btn" type="button" id="fit" hidden></button>
+        <button class="ft-btn" type="button" id="fit" aria-describedby="title pairs list detail" hidden></button>
         <a class="ft-btn" id="download" hidden></a>
-        <button class="ft-btn ft-btn-secondary" type="button" id="original" hidden>Use original</button>
-        <button class="ft-btn ft-btn-text" type="button" id="cancel" hidden>Cancel</button>
+        <button class="quiet" type="button" id="original" hidden>Use original</button>
+        <button class="quiet" type="button" id="cancel" hidden>Cancel</button>
       </div>
-      <p class="foot">Runs on this device. Nothing is uploaded.</p>
+      <footer class="ground">
+        <dl id="rows" hidden></dl>
+        <button class="edit" type="button" id="edit" aria-label="Edit the rule" hidden>Edit</button>
+        <label class="row">Your Discord plan <select class="ft-field" id="plan" hidden></select></label>
+        <p id="note" hidden></p>
+        <p>Runs on this device. Nothing is uploaded.</p>
+      </footer>
     </main>
   </body>
 </html>

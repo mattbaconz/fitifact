@@ -12,7 +12,7 @@ images. `animated-gif.gif` is an owned two-frame GIF used to prove first-frame
 consent. `transparent-png.png` exercises alpha refusal, `crop-grid.png` makes
 crop consent visually reviewable, `malformed-image.jpg` is a deliberately
 truncated JPEG-signature input, and `oversized-pixels.png` is a valid
-6,001 × 4,000 solid PNG that exceeds the 24-megapixel decoded limit while
+6,251 × 4,000 solid PNG that exceeds the 25-megapixel decoded limit while
 remaining repository-safe.
 
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
@@ -23,6 +23,18 @@ HEVC bitstream is not promised byte-for-byte reproducible across encoder runs,
 so the checked-in result is checksum-pinned and the script does not overwrite
 it without `-Force`. The approved-gate web test decodes it as exactly one image;
 zero- and multi-image rejection semantics are covered separately.
+
+`display-p3.heic` is that same picture with the Display P3 color profile added,
+as iPhones do. The Rust generator writes the profile with the pinned `moxcms`
+crate and leaves the HEVC data alone. It proves that a photo's colors are
+converted to sRGB instead of being read as if they already were.
+
+`iphone-layout.heic` is that same picture twice, laid out like a portrait photo
+from an iPhone with iOS 18: two hidden tiles form one picture that is shown
+turned, next to a preview, Exif details, an HDR gain map with a tone map, and
+depth. The Rust generator writes it. It follows the file format and is not a
+copy of a real iPhone photo. It proves that such a file opens as one upright
+photo, and that leaving out its HDR and depth pictures is reported.
 
 Run `./scripts/generate-image-fixtures.ps1` to reproduce the deterministic set
 and retain the canonical HEIC, then `./scripts/check-fixtures.ps1` to verify the

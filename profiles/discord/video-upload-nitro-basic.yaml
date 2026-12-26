@@ -1,8 +1,8 @@
 schema: fitifact.profile/v1
 id: discord/video-upload-nitro-basic
 name: Discord Nitro Basic video upload
-revision: 2
-last_verified: 2026-10-17
+revision: 3
+last_verified: 2026-12-25
 
 scope:
   kind: web-upload
@@ -15,7 +15,7 @@ constraints:
     field: media.container
     op: in
     value: [mp4]
-    source: src-attachments
+    source: src-fitifact-codec
   - id: video-codec
     field: media.video.codec
     op: in
@@ -56,17 +56,17 @@ sources:
   - id: src-attachments
     type: official-doc
     url: https://support.discord.com/hc/en-us/articles/25444343291031-File-Attachments-FAQ
-    observed_at: 2026-10-17
-    note: "MP4 embeds when the video is H264, HEVC/H265, or AV1. Discord says it is experimenting with upload limits, so some accounts see larger caps."
+    observed_at: 2026-12-25
+    note: "The FAQ names MOV and MP4 \"(Video encoded with H264, HEVC/H265, or AV1)\" among common file types. Discord says it is experimenting with upload limits, so some accounts see larger caps."
   - id: src-nitro
     type: official-doc
     url: https://support.discord.com/hc/en-us/articles/115000435108-What-are-Nitro-Nitro-Basic
-    observed_at: 2026-10-17
+    observed_at: 2026-12-25
     note: "Nitro Basic: \"Share larger files up to 50 MB\". Integer is 50000000 as published. Boosted-server caps differ; set your own cap in Settings."
   - id: src-fitifact-codec
     type: fitifact-rule
-    observed_at: 2026-10-17
-    note: "Fitifact rule (D-032): encode H.264 video with AAC audio so every Discord client plays it. Discord's FAQ also lists HEVC/H.265 and AV1 in MP4; allowing them is an open owner decision."
+    observed_at: 2026-12-25
+    note: "Fitifact rule (D-032): MP4 with H.264 video and AAC audio, so every Discord client plays it. Discord's FAQ also names MOV files, and HEVC/H.265 and AV1 video in MP4; allowing HEVC and AV1 is an open owner decision."
   - id: src-fitifact-picture
     type: fitifact-rule
     observed_at: 2026-10-17
@@ -77,6 +77,9 @@ tests:
     expect: compatible-or-adapt
 
 history:
+  - revision: 3
+    date: 2026-12-25
+    change: "Sources re-checked; no limit changed. Marked the MP4 requirement as a Fitifact rule, because Discord's FAQ also names MOV files."
   - revision: 2
     date: 2026-10-17
     change: "Added Fitifact's picture rules (8-bit 4:2:0 SDR) and marked the H.264 and AAC requirement as a Fitifact rule, not a Discord limit."
