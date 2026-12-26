@@ -495,6 +495,8 @@ test("Pages inspect grid has no Web video chip", async ({ page }) => {
 
 test("docs explain photos, desktop, and no-op without leaving the site", async ({ page }) => {
   await page.goto("/docs/");
+  const icon = (await page.locator('link[rel="icon"]').getAttribute("href"))!;
+  expect((await page.request.get(icon)).status(), icon).toBe(200);
   await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Desktop/, level: 2 })).toBeVisible();
   await expect(page.getByText(/nothing changes/).first()).toBeVisible();
@@ -505,9 +507,9 @@ test("docs explain photos, desktop, and no-op without leaving the site", async (
   await expect(page.getByText(/Locally built installers are unsigned/)).toBeVisible();
 });
 
-test("documentation search runs locally and opens a refreshable section", async ({ page }) => {
+test("documentation search runs locally and opens a refreshable section", async ({ page, baseURL }) => {
   const remote: string[] = [];
-  page.on("request", request => { if (new URL(request.url()).origin !== "http://127.0.0.1:4173") remote.push(request.url()); });
+  page.on("request", request => { if (new URL(request.url()).origin !== new URL(baseURL!).origin) remote.push(request.url()); });
   await page.goto("/docs/");
   const trigger = page.getByRole("button", { name: /^(Search|Open Search)/ }).first();
   await trigger.click();

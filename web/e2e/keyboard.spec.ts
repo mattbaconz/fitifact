@@ -16,9 +16,11 @@ async function tabTo(page: Page, target: Locator, limit = 150) {
 
 test("choose a file, pick a destination, adapt and download", async ({ page }) => {
   await page.goto("/");
+  // Before the Tabs: a listener that starts together with Enter can start too late.
+  const choosing = page.waitForEvent("filechooser");
   await tabTo(page, page.locator(".drop-zone-hero"));
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
-  await chooser.setFiles(path.join(fixtures, "still-bmp.bmp"));
+  await page.keyboard.press("Enter");
+  await (await choosing).setFiles(path.join(fixtures, "still-bmp.bmp"));
   await tabTo(page, page.locator(".destination-chips").getByRole("button", { name: /Web image/ }));
   await page.keyboard.press("Enter");
   const adapt = page.getByRole("button", { name: "Adapt and download" });

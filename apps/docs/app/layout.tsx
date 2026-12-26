@@ -17,7 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <link rel="stylesheet" href={`${base}/brand/tokens.css`} />
         <link rel="stylesheet" href={`${base}/brand/components.css`} />
-        <link rel="icon" href={`${base}/brand/mark.svg`} type="image/svg+xml" />
+        <link rel="icon" href={`${base}/brand/ft-mark.svg`} type="image/svg+xml" />
         <script src={`${base}/brand/theme.js`} />
       </head>
       <body>

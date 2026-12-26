@@ -24,6 +24,7 @@ for (const width of [360, 390, 768, 1280, 1440]) {
   for (const theme of ["dark", "light"]) {
     test(`polish ${width}px ${theme}: local sample, reachable result, accessible docs`, async ({
       page,
+      baseURL,
     }, testInfo) => {
       test.skip(
         testInfo.project.name !== "chromium-desktop",
@@ -40,7 +41,7 @@ for (const width of [360, 390, 768, 1280, 1440]) {
       page.on("request", (request) => {
         if (
           !request.url().startsWith("blob:") &&
-          new URL(request.url()).origin !== "http://127.0.0.1:4173"
+          new URL(request.url()).origin !== new URL(baseURL!).origin
         )
           remote.push(request.url());
         if (!["GET", "HEAD"].includes(request.method()))
