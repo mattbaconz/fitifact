@@ -10,6 +10,17 @@ updates:
         patterns:
           - "*"
 
+  # The desktop app isn't a workspace member, so it has its own lockfile.
+  - package-ecosystem: cargo
+    directory: /apps/desktop/src-tauri
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      desktop-dependencies:
+        patterns:
+          - "*"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

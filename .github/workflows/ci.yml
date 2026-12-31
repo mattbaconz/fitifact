@@ -273,6 +273,8 @@ jobs:
           fallback: none
       - name: Audit advisories
         run: cargo audit
+      - name: Audit the desktop app's own lockfile
+        run: cargo audit --file apps/desktop/src-tauri/Cargo.lock
       - name: Enforce dependency policy
         run: cargo deny check
       - name: Public-readiness scan
