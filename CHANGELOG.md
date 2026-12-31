@@ -155,6 +155,11 @@ All notable changes to Fitifact are documented here.
 - The CLI and the web app use `serde_json` 1.0.157, for RUSTSEC-2026-0649,
   RUSTSEC-2026-0650, and RUSTSEC-2026-0659, and no longer the yanked `serde`
   1.0.229.
+- The desktop app uses `serde_json` 1.0.157 too, and `cookie` 0.18.4, `url`
+  2.5.9, `zbus` 5.19.2, and `zvariant` 5.15.2, for RUSTSEC-2026-0592,
+  RUSTSEC-2026-0594, RUSTSEC-2026-0724, RUSTSEC-2026-0740, and
+  RUSTSEC-2026-0741. None of its packages is yanked anymore, and CI and
+  Dependabot check its list as well.
 - The documentation's browser tab shows Fitifact's icon. Its address was wrong.
 - A plan that turns a PNG into a JPEG says that metadata is removed, and every
   image plan says when colors made for gray or for print are read as sRGB.

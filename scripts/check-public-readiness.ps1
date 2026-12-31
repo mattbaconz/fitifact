@@ -205,6 +205,10 @@ try {
         if (Get-Command $tool -ErrorAction SilentlyContinue) {
             if ($tool -eq "cargo-audit") {
                 cargo audit
+                # The desktop app isn't a workspace member, so it has its own lockfile.
+                if ($LASTEXITCODE -eq 0) {
+                    cargo audit --file apps/desktop/src-tauri/Cargo.lock
+                }
             }
             else {
                 cargo deny check
